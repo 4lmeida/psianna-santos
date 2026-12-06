@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arquipélago de Lumi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,600&display=swap">
+<style>
+/* VOICE lúdico e acolhedor, jogo de aventura para sessão de psicoterapia
+   IDEA um livro-jogo de viagem: um mapa de ilhas, cada ilha com uma personagem e suas perguntas
+   PICTURE o mapa do arquipélago na abertura; depois a personagem guia da ilha; no fim, a personagem da paciente desenhada ao vivo
+   COLOUR céu claro (noite índigo no escuro), cada ilha com sua cor forte, rosa como destaque dos botões
+   TYPE Baloo 2 para títulos + Nunito para texto
+   LAYOUT barra com o mapa de progresso; palco com guia à esquerda e pergunta à direita; no celular empilha guia, pergunta, botões */
+:root{color-scheme:light dark;--bg:light-dark(#DDEFFF,#151233);--bg2:light-dark(#F6E9FF,#2A1F55);--ink:light-dark(#1E1B3A,#F3F0FF);--mut:light-dark(#57537A,#B9B3E0);--card:light-dark(#FFFFFF,#221E4A);--soft:light-dark(#F3F6FF,#1B1840);--line:light-dark(#D3D9EE,#3D3878);--acc:#FF4F8B;--accInk:#fff;--psy:light-dark(#FFF6D6,#3A3214);--psyLine:light-dark(#E9C95A,#8A7428);--ic:#FFB627}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:linear-gradient(170deg,var(--bg),var(--bg2)) fixed;background-color:var(--bg);color:var(--ink);font:17px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3{font-family:Outfit,Nunito,sans-serif;line-height:1.05;letter-spacing:-.01em;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(26px,3.4vw,36px)}
+h3{font-size:21px}
+p{margin:.4em 0}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px max(4vw,16px);position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.brand{font-family:Outfit,sans-serif;font-weight:800;font-size:21px;display:flex;align-items:center;gap:8px;background:none;border:0;padding:4px 0;min-height:44px}
+.dots{display:flex;gap:6px;flex:1;justify-content:center;flex-wrap:wrap}
+.dot{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);background:var(--card);display:grid;place-items:center;padding:0}
+.dot{overflow:hidden}.dot svg{width:100%;height:100%;border-radius:50%}
+.dot.done{border-color:var(--c)}
+.dot.now{box-shadow:0 0 0 3px var(--c)}
+.psyBtn{border:1.5px solid var(--psyLine);background:var(--psy);border-radius:999px;padding:8px 14px;min-height:44px;font-weight:700;font-size:15px}
+main{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,36px) max(4vw,16px) 60px}
+.btn{border:0;border-radius:16px;padding:12px 22px;min-height:48px;font-weight:800;font-size:17px;background:var(--acc);color:var(--accInk);box-shadow:0 4px 0 color-mix(in srgb,var(--acc) 60%,#000)}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 color-mix(in srgb,var(--acc) 60%,#000)}
+.btn:disabled{opacity:.45;cursor:default}
+.ghost{border:2px solid var(--line);background:var(--card);border-radius:16px;padding:10px 18px;min-height:48px;font-weight:700}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.sp{flex:1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:clamp(18px,3vw,32px)}
+.home{display:grid;gap:22px}
+.mapWrap{position:relative;border-radius:28px;overflow:hidden;border:4px solid #fff;box-shadow:0 10px 0 rgba(30,79,184,.18);background:#2F6BF0}
+.hud{position:absolute;top:12px;left:12px;background:rgba(255,255,255,.94);color:#1E1B3A;border-radius:16px;padding:8px 14px;display:grid;font-size:14px;line-height:1.3;box-shadow:0 4px 0 rgba(0,0,0,.12)}
+.hud b{font-family:Outfit,sans-serif;font-size:16px}
+.mapWrap .isl:hover .top-c,.mapWrap .isl:focus-visible .top-c{filter:brightness(1.12)}
+.mapWrap .isl:focus-visible{outline:none}
+.mapWrap .isl:focus-visible ellipse:first-child{stroke:#FFE066;stroke-width:6}
+@media(prefers-reduced-motion:no-preference){.pulse{transform-box:fill-box;transform-origin:center;animation:pulse 1.4s ease-out infinite}@keyframes pulse{from{transform:scale(.9);opacity:1}to{transform:scale(1.35);opacity:0}}
+.waves{animation:wv 6s linear infinite}@keyframes wv{to{transform:translateX(90px)}}
+.cloud{animation:cl 40s linear infinite alternate}.cloud.c1{animation-duration:55s}@keyframes cl{to{translate:120px 0}}
+.glow{animation:gl 2s ease-in-out infinite alternate}@keyframes gl{to{opacity:.15}}
+.isl.next .top-c{animation:gl2 1.4s ease-in-out infinite alternate}@keyframes gl2{to{filter:brightness(1.18)}}
+#tok{animation:bob 2.4s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-5px) rotate(-3deg)}}}
+@media(max-width:600px){.mapLbl{display:none}.hud{position:static;border-radius:0;box-shadow:none;padding:8px 12px;font-size:13px}.hud b{font-size:14px}}
+.mapWrap svg{display:block;width:100%;height:auto}
+.mapWrap .isl{cursor:pointer}
+.mapWrap .isl:hover .top-c{filter:brightness(1.1)}
+.islList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px}
+.islBtn{display:flex;align-items:center;gap:10px;text-align:left;border:2px solid var(--line);background:var(--card);border-radius:18px;padding:8px 12px;min-height:60px}
+.islBtn svg{width:48px;height:48px;flex:none;border-radius:50%}
+.islBtn b{display:block;font-family:Outfit,sans-serif;font-size:18px;line-height:1.1}
+.islBtn small{color:var(--mut);font-size:14px}
+.islBtn.done{border-color:var(--c)}
+.homeHead{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;align-items:end}
+.note{font-size:15px;color:var(--mut)}
+.psyNote{background:var(--psy);border:1.5px dashed var(--psyLine);border-radius:16px;padding:12px 16px;font-size:15px}
+.psyNote b{font-weight:800}
+body:not(.psy) .psyOnly{display:none!important}
+.send{display:grid;gap:12px}
+.send textarea{min-height:140px;font-size:14px}
+.stage{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:22px;align-items:start}
+.guide{background:var(--ic);color:#1E1B3A;border-radius:28px;padding:22px;position:sticky;top:84px}
+.guide svg{width:100%;max-width:220px;height:auto;display:block;margin:0 auto 12px;border-radius:22px;border:4px solid #fff}
+.guide h2{font-size:28px}
+.guide p{font-size:16px}
+.guide .who{font-weight:800}
+.prog{display:flex;gap:5px;margin:4px 0 14px}
+.prog i{height:8px;flex:1;border-radius:9px;background:var(--line)}
+.prog i.on{background:var(--ic)}
+.qText{font-size:clamp(20px,2.4vw,25px);font-weight:700;line-height:1.35;margin:0 0 18px}
+.opts{display:grid;gap:10px}
+.opt{display:flex;align-items:center;gap:12px;text-align:left;border:2px solid var(--line);background:var(--soft);border-radius:18px;padding:12px 16px;min-height:56px;font-weight:600;font-size:17px}
+.opt .mk{width:26px;height:26px;border-radius:50%;border:2.5px solid var(--line);flex:none;display:grid;place-items:center}
+.opt.multi .mk{border-radius:8px}
+.opt[aria-pressed=true]{border-color:var(--ic);background:color-mix(in srgb,var(--ic) 18%,var(--card))}
+.opt[aria-pressed=true] .mk{background:var(--ic);border-color:var(--ic)}
+.opt[aria-pressed=true] .mk::after{content:"";width:9px;height:9px;border-radius:50%;background:#fff}
+.freq{grid-template-columns:repeat(4,minmax(0,1fr))}
+.freq .opt{flex-direction:column;justify-content:center;text-align:center;gap:6px;padding:12px 8px}
+.freq .lvl{display:flex;gap:3px}
+.freq .lvl span{width:10px;height:10px;border-radius:50%;background:var(--line)}
+.freq .lvl span.f{background:var(--ic)}
+.hint{color:var(--mut);font-size:15px;margin:-8px 0 14px}
+.nav{margin-top:20px}
+textarea,input[type=text]{width:100%;border:2px solid var(--line);background:var(--soft);border-radius:14px;padding:12px 14px;font-size:16px}
+textarea{min-height:96px;resize:vertical}
+label.q{display:block;font-weight:700;margin:16px 0 6px}
+.sum{display:grid;gap:10px;margin:14px 0}
+.sumItem{background:var(--soft);border-radius:16px;padding:12px 16px;border-left:6px solid var(--ic)}
+.sumItem small{display:block;color:var(--mut);font-size:14px;font-weight:700}
+.sumItem .n{display:block;margin-top:6px;font-size:14px;background:var(--psy);border-radius:10px;padding:6px 10px}
+.warm{font-size:19px;font-weight:700;margin:16px 0 4px}
+.maker{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:22px;align-items:start}
+.preview{position:sticky;top:84px;border-radius:28px;overflow:hidden;border:1px solid var(--line);background:var(--card)}
+.preview svg{display:block;width:100%;height:auto;max-height:70vh}
+.pic{position:relative;aspect-ratio:400/480;max-height:70vh;margin:0 auto}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pic svg{position:absolute;inset:0;width:100%;height:100%;max-height:none}
+.picGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px}
+.picOpt{padding:0;border:3px solid var(--line);border-radius:18px;overflow:hidden;background:var(--soft);aspect-ratio:1}
+.picOpt img{width:100%;height:100%;object-fit:cover;display:block}
+.picOpt[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc)}
+.dot img,.islBtn img{border-radius:50%;object-fit:cover;flex:none}
+.dot img{width:100%;height:100%}
+.islBtn img{width:48px;height:48px}
+.guide img.full{width:100%;max-width:220px;aspect-ratio:1;object-fit:cover;display:block;margin:0 auto 12px;border-radius:22px;border:4px solid #fff}
+.endBand .pic{max-width:220px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px}
+.tab{flex:none;border:2px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;min-height:44px;font-weight:700;font-size:15px}
+.tab[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grp{margin-bottom:16px}
+.grp h3{margin-bottom:8px}
+.sw{display:flex;gap:8px;flex-wrap:wrap}
+.sw button{width:44px;height:44px;border-radius:50%;border:3px solid var(--card);box-shadow:0 0 0 2px var(--line);padding:0}
+.sw button[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
+.sw .orig{background:var(--soft);color:var(--ink);font-size:20px;font-weight:800}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:2px solid var(--line);background:var(--soft);border-radius:999px;padding:8px 14px;min-height:44px;font-weight:700;font-size:15px}
+.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.chip .e{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.addRow{display:flex;gap:8px;margin-top:8px}
+.addRow input{flex:1}
+.addRow button{flex:none}
+.result{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+.pngOut img{width:100%;border-radius:20px;border:1px solid var(--line);display:block}
+.status{font-size:15px;color:var(--mut);min-height:1.5em}
+.endQ{font-family:Outfit,sans-serif;font-size:clamp(26px,3.6vw,40px);font-weight:700;line-height:1.15;text-wrap:balance;margin:6px 0 18px}
+.endBand{background:var(--acc);color:#fff;border-radius:28px;padding:clamp(22px,4vw,44px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,220px);gap:20px;align-items:center}
+.endBand textarea{background:rgba(255,255,255,.95);color:#1E1B3A;border-color:transparent;min-height:150px}
+.endBand svg{width:100%;max-width:220px}
+.drawer{position:fixed;inset:0;z-index:20;display:none}
+.drawer.open{display:block}
+.drawer .shade{position:absolute;inset:0;background:rgba(10,8,30,.45)}
+.drawer .panel{position:absolute;top:0;right:0;bottom:0;width:min(720px,100%);background:var(--card);overflow-y:auto;padding:22px max(3vw,16px) 40px;border-left:1px solid var(--line)}
+.rep h3{margin:22px 0 6px;display:flex;align-items:center;gap:8px}
+.rep h3 i{width:14px;height:14px;border-radius:50%;display:inline-block}
+.rep ul{margin:6px 0;padding-left:20px}
+.rep li{margin:4px 0}
+.rep .a{font-weight:700}
+.rep .n{display:block;font-size:14px;color:var(--mut);font-style:italic}
+.rep .box{background:var(--psy);border:1px solid var(--psyLine);border-radius:12px;padding:10px 14px;margin:8px 0;font-size:15px}
+.rep textarea{min-height:70px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media(max-width:860px){.stage,.maker,.result,.homeHead{grid-template-columns:minmax(0,1fr)}.guide{position:static;display:grid;grid-template-columns:110px minmax(0,1fr);gap:14px;align-items:center;padding:16px}.guide svg{margin:0}.guide h2{font-size:24px}.preview{position:sticky;top:64px;z-index:2;max-width:330px;margin:0 auto;width:100%}.preview svg{max-height:38vh}}
+@media(max-width:600px){.freq{grid-template-columns:repeat(2,minmax(0,1fr))}.endBand{grid-template-columns:minmax(0,1fr)}.endBand svg{display:none}.brand span{display:none}.dot{width:30px;height:30px}}
+@media(prefers-reduced-motion:no-preference){.pop{animation:pop .35s ease-out}@keyframes pop{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}}
+</style>
+</head>
+<body>
+<header class="top">
+  <button class="brand" data-act="home" aria-label="Voltar ao mapa">
+    <svg width="30" height="30" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2l5 12 13 1-10 8 3 13-11-7-11 7 3-13L2 15l13-1z" fill="#FFC93C" stroke="#E59400" stroke-width="2" stroke-linejoin="round"/><circle cx="16" cy="18" r="2" fill="#3B2B10"/><circle cx="24" cy="18" r="2" fill="#3B2B10"/><path d="M16 23q4 3 8 0" stroke="#3B2B10" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+    <span>Arquipélago de Lumi</span>
+  </button>
+  <nav class="dots" id="dots" aria-label="Ilhas"></nav>
+  <button class="psyBtn psyOnly" data-act="psy" aria-haspopup="dialog">Área do psicólogo</button>
+</header>
+<main id="app" aria-live="polite"></main>
+
+<div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="repTitle">
+  <div class="shade" data-act="psyClose"></div>
+  <div class="panel">
+    <div class="row"><h2 id="repTitle">Área do psicólogo</h2><span class="sp"></span><button class="ghost" data-act="psyClose">Fechar</button></div>
+    <p class="psyNote"><b>Uso clínico.</b> Este quiz é um recurso lúdico para abrir conversa. Não é instrumento diagnóstico, não tem validação psicométrica e não gera pontuação. As anotações abaixo são hipóteses para explorar em sessão, nunca conclusões. As respostas ficam salvas só neste navegador; nada é enviado pela internet.</p>
+    <div class="psyNote" style="border-style:solid;margin-top:10px"><b>Importar respostas da paciente.</b> Cole aqui a mensagem ou o conteúdo do arquivo que ela enviou (precisa conter a linha que começa com LUMI1:).<textarea id="impTxt" style="margin:8px 0;min-height:90px" placeholder="Cole aqui a mensagem da paciente"></textarea><button class="btn" data-act="import">Importar e ver o resumo</button></div>
+    <div class="row" style="margin:12px 0">
+      <button class="btn" data-act="copy">Copiar resumo</button>
+      <button class="ghost" data-act="txt" id="txtBtn">Baixar .txt</button>
+      <span class="sp"></span>
+      <button class="ghost" data-act="reset" id="resetBtn">Recomeçar sessão</button>
+    </div>
+    <p class="status" id="repStatus"></p>
+    <div class="rep" id="rep"></div>
+  </div>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const FREQ=['Quase nunca','Às vezes','Muitas vezes','Quase sempre'];
+
+/* ---------- personagens-guia (originais) ---------- */
+const EMB={
+owl:`<ellipse cx="60" cy="112" rx="34" ry="5" fill="rgba(0,0,0,.15)"/><ellipse cx="60" cy="68" rx="36" ry="42" fill="#FFB627"/><path d="M30 38 38 14 52 32z M90 38 82 14 68 32z" fill="#E08E00"/><ellipse cx="60" cy="82" rx="22" ry="25" fill="#FFE3A3"/><circle cx="46" cy="55" r="14" fill="#fff"/><circle cx="74" cy="55" r="14" fill="#fff"/><circle cx="48" cy="57" r="7" fill="#2B2240"/><circle cx="72" cy="57" r="7" fill="#2B2240"/><circle cx="50" cy="54" r="2.5" fill="#fff"/><circle cx="74" cy="54" r="2.5" fill="#fff"/><path d="M54 68h12l-6 9z" fill="#FF7A45"/><path d="M80 92l16-14 6 6-16 14z" fill="#8A93A6"/><circle cx="99" cy="80" r="6" fill="none" stroke="#8A93A6" stroke-width="4"/>`,
+fly:`<circle cx="60" cy="86" r="30" fill="#E9FF70" opacity=".35"/><ellipse cx="60" cy="84" rx="17" ry="19" fill="#E9FF70"/><ellipse cx="38" cy="50" rx="20" ry="10" fill="#fff" opacity=".75" transform="rotate(-30 38 50)"/><ellipse cx="82" cy="50" rx="20" ry="10" fill="#fff" opacity=".75" transform="rotate(30 82 50)"/><ellipse cx="60" cy="58" rx="15" ry="20" fill="#3B3561"/><circle cx="60" cy="32" r="15" fill="#3B3561"/><circle cx="54" cy="31" r="4" fill="#fff"/><circle cx="66" cy="31" r="4" fill="#fff"/><path d="M54 38q6 4 12 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M53 19q-6-12-14-12M67 19q6-12 14-12" stroke="#3B3561" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="39" cy="7" r="4" fill="#E9FF70"/><circle cx="81" cy="7" r="4" fill="#E9FF70"/>`,
+cham:`<ellipse cx="62" cy="108" rx="40" ry="5" fill="rgba(0,0,0,.15)"/><circle cx="34" cy="80" r="15" fill="none" stroke="#1FA89C" stroke-width="10"/><ellipse cx="64" cy="70" rx="34" ry="23" fill="#2EC4B6"/><path d="M40 52q24-18 50 0" stroke="#9CF2E8" stroke-width="6" fill="none" stroke-linecap="round" stroke-dasharray="2 9"/><circle cx="92" cy="60" r="20" fill="#2EC4B6"/><circle cx="96" cy="56" r="10" fill="#fff"/><circle cx="98" cy="56" r="5" fill="#2B2240"/><path d="M98 70q8 2 12-2" stroke="#155E57" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M50 90v14M76 90v14" stroke="#1FA89C" stroke-width="7" stroke-linecap="round"/><circle cx="58" cy="70" r="5" fill="#FF7EB6"/><circle cx="72" cy="78" r="4" fill="#FFC93C"/>`,
+sq:`<ellipse cx="66" cy="110" rx="34" ry="5" fill="rgba(0,0,0,.15)"/><path d="M44 104C4 96 6 26 46 24c18 0 20 20 8 32-10 10 0 26 12 32z" fill="#FF7A45"/><path d="M36 40c10-6 18 0 14 10" stroke="#FFC09B" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="74" cy="82" rx="22" ry="25" fill="#FF8F5E"/><ellipse cx="76" cy="88" rx="12" ry="15" fill="#FFE0CC"/><circle cx="80" cy="50" r="19" fill="#FF8F5E"/><path d="M70 36l2-16 12 12z" fill="#FF7A45"/><circle cx="86" cy="48" r="4.5" fill="#2B2240"/><circle cx="87" cy="47" r="1.5" fill="#fff"/><circle cx="97" cy="56" r="3" fill="#7A2E10"/><ellipse cx="102" cy="98" rx="9" ry="10" fill="#B5733C"/><path d="M93 92q9-8 18 0z" fill="#6B3E1C"/><path d="M84 30l6-10M90 34l10-6" stroke="#FFC93C" stroke-width="3" stroke-linecap="round"/>`,
+wh:`<path d="M48 28q-4-14 4-20M48 28q6-12 16-14M48 28q-12-8-18-4" stroke="#9CC5FF" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M12 74c0-30 44-42 76-20l18-16-2 24 12 16-22-6c-12 26-82 30-82 2z" fill="#4D7CFE"/><path d="M18 80c14 14 50 14 68-2-10 22-60 22-68 2z" fill="#BFD3FF"/><circle cx="40" cy="62" r="5" fill="#1E1B3A"/><circle cx="41" cy="60.5" r="1.6" fill="#fff"/><path d="M34 74q8 5 16 0" stroke="#1E1B3A" stroke-width="2.5" fill="none" stroke-linecap="round"/><circle cx="26" cy="70" r="4" fill="#FF8FA3" opacity=".6"/><path d="M4 102q14-8 28 0t28 0 28 0 28 0" stroke="#9CC5FF" stroke-width="4" fill="none"/>`
+};
+const GB={skin:'#F6C9A4',face:'oval',ears:'humana',marks:[],acc:[],eyeC:'#5A3825',power:'',emos:[],pers:[],quals:[]};
+const GC={
+ owl:{...GB,hair:'coque',hairC:'#C0392B',eyes:'grandes',acc:['oculos','presilhas'],marks:['sardas','blush'],outfit:'xadrez',outfitC:'#E08E00',fav:'#FFB627'},
+ fly:{...GB,boy:1,skin:'#875535',hair:'curto',hairC:'#1E140E',eyes:'sorrindo',acc:['fones'],outfit:'moletom',outfitC:'#5FB83A',fav:'#9BE564',power:'luz'},
+ cham:{...GB,skin:'#E6AE86',hair:'cortina',hairC:'#1FA89C',eyes:'delineado',acc:['argolas'],marks:['brilho','blush'],outfit:'listrada',outfitC:'#2EC4B6',fav:'#2EC4B6'},
+ sq:{...GB,boy:1,skin:'#FFE3CC',hair:'curto',hairC:'#E2662A',eyes:'amendoados',acc:['bone'],marks:['sardas'],outfit:'jaqueta',outfitC:'#5B7DB8',fav:'#FF8A4C'},
+ wh:{...GB,skin:'#643D25',hair:'box',hairC:'#2E3A8C',eyes:'semicerrados',acc:['choker','colar'],marks:['gloss'],outfit:'moletom',outfitC:'#5B8CFF',fav:'#5B8CFF'}
+};
+const GIMG={owl:'img/guia-bia.png',fly:'img/guia-nino.png',cham:'img/guia-iris.png',sq:'img/guia-zuca.png',wh:'img/guia-lua.png'};
+const PIMG=Array.from({length:24},(_,i)=>'img/p'+String(i+1).padStart(2,'0')+'.jpg');
+const imgOk={};
+const pics=()=>PIMG.filter(u=>imgOk[u]);
+const emb=(k,size,full)=>imgOk[GIMG[k]]?`<img src="${GIMG[k]}" alt="" class="gimg${full?' full':''}">`:charSVG(GC[k],size,full?size*1.2:size,full?'0 0 400 480':'95 70 210 210','aria-hidden="true"');
+
+/* ---------- conteúdo das cinco ilhas ---------- */
+const ISL=[
+{id:'autocritica',dim:'Autocrítica',name:'Ilha das Invenções',c:'#FFB627',e:'owl',who:'Bia, a inventora da turma',
+ intro:'Bia tem 15 anos e inventa coisas o dia inteiro. Algumas funcionam, outras explodem em confete. Ela quer saber como você lida com os dias em que as coisas não saem como o planejado.',
+ warm:'Toda invenção começa com tentativas que não deram certo. Obrigada por contar como é isso para você.',
+ qs:[
+ {k:'Quando a invenção falha',t:'Bia construiu um balão para voar, mas ele murchou na frente de todo mundo. Se você fosse a Bia, o que pensaria primeiro?',o:[
+  ['"Que vergonha. Eu nunca faço nada direito."','Generalização a partir de um erro ("nunca"). Explorar frequência e situações em que isso aparece.'],
+  ['"Poxa, que chato. Vou ver o que deu errado."','Postura de resolução de problemas diante do erro.'],
+  ['"A culpa foi do vento!"','Atribuição externa. Explorar se protege de dor ou de crítica.'],
+  ['"Ia rir e tentar de novo outro dia."','Flexibilidade e humor diante do erro.'],
+  ['"Ia querer sumir e nunca mais tentar."','Evitação após o erro. Explorar vergonha e medo de exposição.']]},
+ {k:'A voz de dentro',t:'Quando algo não sai como você planejou, a voz dentro da sua cabeça parece mais com…',o:[
+  ['Uma treinadora brava, que grita comigo','Diálogo interno punitivo. Explorar de quem é essa voz e quando surgiu.'],
+  ['Uma amiga que diz "tudo bem, acontece"','Recurso de autocompaixão presente.'],
+  ['Uma juíza que anota todos os meus erros','Automonitoramento crítico. Investigar ruminação.'],
+  ['Fica em silêncio, não sei bem','Pouco acesso ao diálogo interno. Pode ser explorado com exemplos concretos.']]},
+ {k:'Ao ganhar um troféu',t:'Bia ganhou o troféu de melhor invenção da ilha. Se fosse você, o que pensaria?',o:[
+  ['"Foi sorte."','Desqualificação da conquista. Explorar como recebe reconhecimento.'],
+  ['"Qualquer um faria isso."','Minimização da conquista.'],
+  ['"Eu me esforcei e mereço!"','Reconhece o próprio mérito.'],
+  ['"Ainda não está bom, podia ser melhor."','Padrão de exigência elevado. Explorar perfeccionismo.']]},
+ {k:'Cobrança comigo',type:'freq',t:'Com que frequência você se cobra mais do que cobraria de uma amiga?'},
+ {k:'Se fosse uma amiga',t:'Se a sua melhor amiga errasse do mesmo jeito que você erra, o que você diria para ela?',o:[
+  ['O mesmo que eu digo para mim','Coerência entre o padrão consigo e com o outro.'],
+  ['Algo bem mais gentil','Duplo padrão: mais dura consigo do que com os outros. Bom ponto de partida para autocompaixão.'],
+  ['Algo mais duro','Explorar exigência também nas relações.'],
+  ['Não sei','Pode ser trabalhado com dramatização ou cadeira vazia.']]}],
+ open:['Conte sobre um erro recente. O que você disse para si mesma naquela hora?','Qual conquista sua você costuma esquecer de comemorar?'],
+ obs:['Comparar o modo como fala consigo com o modo como falaria com uma amiga.','Observar pensamentos de tudo ou nada ("nunca", "sempre", "nada").','Explorar a origem das regras de exigência: família, escola, comparações.','Investigar se o medo de errar faz evitar tarefas novas.']},
+
+{id:'autoestima',dim:'Autoestima',name:'Jardim dos Vaga-lumes',c:'#9BE564',e:'fly',who:'Nino, o garoto que brilha',
+ intro:'No jardim, cada pessoa tem uma luz própria, como os vaga-lumes. Nino passou muito tempo achando que sua luz era fraquinha. Ele quer saber como você enxerga a sua.',
+ warm:'Cada luz brilha de um jeito. A sua também tem um lugar neste jardim.',
+ qs:[
+ {k:'Como é a minha luz',t:'Se você fosse um vaga-lume, como seria a sua luz?',o:[
+  ['Forte e brilhante','Percepção positiva de si.'],
+  ['Bonita, mas eu escondo','Reconhece valor, mas inibe a expressão. Explorar o que a faz esconder.'],
+  ['Fraquinha','Autoavaliação negativa. Explorar desde quando se sente assim.'],
+  ['Ainda não descobri','Autoconceito em construção. Pode ser explorado com curiosidade.']]},
+ {k:'Ao receber um elogio',t:'Alguém diz: "Você é muito legal!" O que acontece aí dentro?',o:[
+  ['Fico feliz e agradeço','Recebe bem o reconhecimento.'],
+  ['Fico sem graça e mudo de assunto','Desconforto com elogio. Explorar significado.'],
+  ['Acho que é mentira ou que querem algo','Desconfiança do afeto alheio. Investigar experiências relacionais.'],
+  ['Penso: "se me conhecesse de verdade…"','Crença de não ser digna se for vista por inteiro. Tema sensível para aprofundar.']]},
+ {k:'Um convite com meu nome',t:'Os vaga-lumes fazem uma festa e mandam um convite com o seu nome. Você pensa…',o:[
+  ['"Oba, eu vou!"','Sente-se pertencente.'],
+  ['"Será que me chamaram só por educação?"','Dúvida sobre ser desejada. Explorar pertencimento.'],
+  ['"Devem ter errado o nome."','Sentimento de não merecimento.'],
+  ['"Vou, mas com medo de atrapalhar."','Preocupação em ser um peso para os outros.']]},
+ {k:'Qualidades que sei dizer',t:'Quantas qualidades suas você conseguiria dizer agora, sem pensar muito?',o:[
+  ['Nenhuma','Dificuldade de acessar qualidades. Ajudar a construir uma lista com exemplos.'],
+  ['Uma ou duas',''],
+  ['Três ou quatro',''],
+  ['Muitas!','']]},
+ {k:'Mereço carinho?',t:'Quando você está triste, sente que merece um abraço ou um carinho?',o:[
+  ['Sim','Sente-se merecedora de cuidado.'],
+  ['Às vezes','Explorar em que situações sente que merece e em quais não.'],
+  ['Não, acho que incomodo','Crença de ser um incômodo. Tema importante para a sessão.'],
+  ['Prefiro que ninguém saiba','Ocultação do sofrimento. Explorar com quem consegue se mostrar.']]}],
+ open:['Se o seu vaga-lume pudesse brilhar mostrando uma qualidade sua, qual seria?','Quem faz você se sentir importante? O que essa pessoa faz?'],
+ obs:['Pedir exemplos concretos de quando usou cada qualidade citada.','Explorar como reage a elogios vindos de pessoas diferentes (família, amigos, professores).','Observar se o merecimento de afeto depende de desempenho.']},
+
+{id:'autoimagem',dim:'Autoimagem e identidade',name:'Lago dos Reflexos',c:'#2EC4B6',e:'cham',who:'Íris, a garota que muda de cor',
+ intro:'O cabelo de Íris muda de cor conforme o que ela sente. Às vezes muda porque quer, às vezes muda só para agradar os outros. No Lago dos Reflexos ela convida você a se olhar com calma.',
+ warm:'Você não precisa mudar de cor para ser bem-vinda aqui. Obrigada por se mostrar.',
+ qs:[
+ {k:'O que o lago mostra',t:'Você se olha no Lago dos Reflexos. O que o reflexo mostra?',o:[
+  ['Alguém de quem eu gosto','Autoimagem positiva.'],
+  ['Partes que gosto e partes que não','Autoimagem ambivalente, comum e saudável. Explorar quais partes.'],
+  ['Alguém que eu queria mudar muito','Insatisfação intensa com a própria imagem. Investigar corpo, comparações e redes sociais.'],
+  ['Prefiro não olhar','Evitação da própria imagem. Abordar com cuidado.']]},
+ {k:'Mudar de cor para agradar',type:'freq',t:'Íris muda de cor toda vez que encontra um grupo novo, para ficar parecida com eles. Com que frequência você se sente assim?'},
+ {k:'O que é mais "eu"',type:'multi',t:'Quais partes de você são mais "você"? Pode escolher várias.',o:[
+  ['Meu jeito de rir'],['Minha aparência'],['Minhas ideias'],['Meu jeito de cuidar dos outros'],['Meus gostos (música, desenhos, jogos)'],['Minha coragem'],['Meu jeito calmo'],['Ainda não sei']]},
+ {k:'Como quero ser vista',type:'multi',t:'Se os outros pudessem ver você de um jeito, como você gostaria que te vissem?',o:[
+  ['Divertida'],['Inteligente'],['Gentil'],['Corajosa'],['Bonita'],['Forte'],['Criativa'],['Tranquila']]},
+ {k:'"Mude para ser aceita"',t:'Se alguém dissesse "você devia mudar para ser aceita", o que você faria?',o:[
+  ['Mudaria para ser aceita','Tendência a se adaptar às expectativas alheias. Explorar custo emocional.'],
+  ['Ficaria triste, mas continuaria sendo eu','Identidade preservada apesar da dor.'],
+  ['Pensaria que essa pessoa não é uma boa amiga','Limites claros nas relações.'],
+  ['Não sei','Explorar situações reais parecidas.']]}],
+ open:['O que você mudaria em você se ninguém estivesse olhando? E o que nunca mudaria?','Qual característica sua, do corpo ou do jeito de ser, você mais gosta?'],
+ obs:['Comparar "como me vejo" com "como quero ser vista": as distâncias são temas para conversa.','Investigar a influência de redes sociais, grupo e família na autoimagem.','Observar se a necessidade de agradar aparece em contextos específicos.']},
+
+{id:'atencao',dim:'Atenção e funções executivas',name:'Floresta dos Relógios',c:'#FF8A4C',e:'sq',adhd:true,who:'Zica, o garoto das mil ideias',
+ intro:'Zica tem mil ideias por minuto. Às vezes isso é ótimo, às vezes ele perde os fones, o horário e o fio da meada. Ele quer saber como é o dia a dia da sua cabeça.',
+ warm:'Cada cabeça funciona de um jeito. Contar como é a sua ajuda a encontrar o que facilita o seu dia.',
+ qs:[
+ {k:'Atenção que foge',type:'freq',x:1,t:'Zica começa a contar estrelas e, de repente, já está olhando um besouro, depois uma nuvem… Isso acontece com você em aulas, lições, leituras ou conversas?'},
+ {k:'Esquecer coisas e compromissos',type:'freq',x:1,t:'Zica esquece onde guardou os fones, a mochila e o recado que alguém pediu para dar. Com que frequência você esquece objetos ou compromissos?'},
+ {k:'Organizar tarefas',type:'freq',x:1,t:'O quarto do Zica tem tarefas espalhadas por todo lado e ele não sabe por onde começar. Organizar tarefas e o tempo é difícil para você?'},
+ {k:'Agir por impulso',type:'freq',x:1,t:'Zica às vezes fala ou faz algo antes de pensar e depois se arrepende. Isso acontece com você?'},
+ {k:'Inquietação e espera',type:'freq',x:1,t:'Na fila do sorvete mágico, Zica não consegue ficar parado. Esperar a sua vez ou ficar sentada por muito tempo é difícil?'},
+ {k:'Começar e terminar',type:'freq',x:1,t:'Zica começa muitos projetos e termina poucos. Ou então demora muito para começar. E com você?'},
+ {k:'Quanto atrapalha',t:'Quando essas coisas acontecem, quanto elas atrapalham o seu dia?',o:[
+  ['Quase nada',''],['Um pouco',''],['Bastante','Impacto relatado como significativo.'],['Muito','Impacto relatado como intenso. Explorar exemplos e consequências.']]},
+ {k:'Onde acontece mais',type:'multi',t:'Onde isso acontece mais? Pode escolher vários lugares.',o:[
+  ['Na escola ou nos estudos'],['Em casa'],['Com amigos'],['No trabalho ou em atividades'],['Em quase todo lugar'],['Quase não acontece']]},
+ {k:'Desde quando',t:'Desde quando você percebe isso?',o:[
+  ['Desde pequena','Início precoce relatado. Confirmar com família e histórico escolar.'],
+  ['Há alguns anos',''],
+  ['Começou há pouco tempo','Início recente: considerar fatores situacionais (estresse, sono, humor, mudanças).'],
+  ['Não sei','']]}],
+ open:['Conte sobre um dia em que sua atenção "fugiu". O que estava acontecendo?','O que ajuda você a se concentrar ou a terminar uma tarefa?'],
+ obs:['Pedir exemplos do cotidiano para cada item marcado como frequente: quando, onde, com que intensidade.','Confirmar com outras fontes (família, escola) e com a história de desenvolvimento.','Considerar diagnóstico diferencial: ansiedade, humor, sono, uso de telas, trauma, questões de aprendizagem e contexto.','Se o quadro for coerente com a história clínica, considerar encaminhamento para avaliação estruturada (escalas validadas, avaliação neuropsicológica ou psiquiátrica).']},
+
+{id:'regulacao',dim:'Regulação emocional e autoconhecimento',name:'Mar das Marés',c:'#5B8CFF',e:'wh',who:'Lua, a guardiã das marés',
+ intro:'Lua conhece todas as marés: as calmas, as agitadas e as tempestades. Ela guarda as emoções em potes coloridos e quer saber como você navega pelas suas.',
+ warm:'Todo mar tem dias de onda e dias de calmaria. Saber como é o seu já é navegar melhor.',
+ qs:[
+ {k:'Quando a onda derruba o castelo',t:'Você passa a tarde fazendo um castelo de areia e uma onda derruba tudo. O que você faz?',o:[
+  ['Choro ou fico muito brava','Reação intensa à frustração. Explorar duração e o que ajuda a passar.'],
+  ['Respiro e começo de novo','Boa tolerância à frustração.'],
+  ['Desisto e vou embora','Evitação diante da frustração.'],
+  ['Finjo que não ligo','Supressão emocional. Explorar o que sente por baixo.']]},
+ {k:'Dar nome ao que sinto',t:'Quando você sente algo forte, consegue dizer o nome do que está sentindo?',o:[
+  ['Quase sempre','Boa identificação emocional.'],
+  ['Às vezes',''],
+  ['Raramente, fica tudo misturado','Dificuldade de discriminar emoções. Pode ajudar usar uma roda das emoções.'],
+  ['Não sei','']]},
+ {k:'Quando fica tudo demais',type:'multi',t:'Quando fica tudo demais (muita tarefa, muita gente, muito barulho), o que você costuma fazer? Pode escolher várias.',o:[
+  ['Me isolo','Isolamento como estratégia.'],['Choro'],['Fico irritada'],['Como ou durmo demais','Estratégia ligada a alimentação ou sono: investigar com cuidado.'],['Faço algo que me acalma (música, desenhar)','Estratégia de autocuidado presente.'],['Converso com alguém','Busca de apoio social.'],['Fico no celular sem parar','Fuga por distração. Explorar o que sente antes.'],['Faço algo que me machuca','Atenção clínica: investigar com cuidado ainda nesta sessão e avaliar risco.']]},
+ {k:'Pedir ajuda ao farol',t:'Seu barco começa a encher de água e tem um farol logo ali. O que você faz?',o:[
+  ['Peço ajuda ao farol','Consegue pedir ajuda.'],
+  ['Tento remendar sozinha, mesmo cansada','Autossuficiência excessiva. Explorar o que impede de pedir ajuda.'],
+  ['Espero alguém perceber','Dificuldade de expressar a necessidade.'],
+  ['Acho que não mereço ajuda','Crença de não merecimento. Retomar junto com a dimensão de autoestima.']]},
+ {k:'Tempo para acalmar',t:'Depois de uma tempestade de emoções, quanto tempo leva para o seu mar acalmar?',o:[
+  ['Alguns minutos',''],['Algumas horas',''],['Um dia ou mais','Recuperação lenta. Explorar estratégias e rede de apoio.'],['Varia muito','']]}],
+ open:['Qual emoção tem visitado você com mais frequência ultimamente?','Quem você chamaria se o seu barco começasse a afundar?'],
+ obs:['Construir com a paciente um "kit de calmaria" a partir das estratégias que já funcionam.','Mapear a rede de apoio: quem, como e quando pedir ajuda.','Diferenciar emoções parecidas (raiva, frustração, tristeza) com exemplos recentes.']}
+];
+ISL.forEach(I=>I.qs.forEach(q=>{if(q.type==='freq')q.o=FREQ.map(l=>[l])}));
+
+/* ---------- personagem ---------- */
+const SKIN=['#FFE3CC','#F6C9A4','#E6AE86','#CC9268','#A97149','#875535','#643D25','#452A19','#BDE3FF','#DCCBFF'];
+const HAIRC=['#3A2418','#2B1B12','#5A3825','#8B5A2B','#C9884A','#F2CB72','#ECE6DA','#C0392B','#FF7EB6','#8E6CFF','#3AA8FF','#2EC4B6'];
+const EYEC=['#5A3825','#2B1B12','#3E7CB1','#3F9A52','#8D6E63','#9B5DE5','#D99A00'];
+const COLS=['#5B7DB8','#FF4F8B','#FFB627','#2EC4B6','#5B8CFF','#9B5DE5','#7ED957','#FF8A4C','#2B2D42','#F5F5F5','#E63946'];
+const EMO=[['Alegria','#FFC93C'],['Calma','#5BC0BE'],['Curiosidade','#FF8C42'],['Carinho','#FF6B9D'],['Coragem','#E63946'],['Esperança','#7ED957'],['Tristeza','#4D7CFE'],['Ansiedade','#9B5DE5'],['Raiva','#C1121F'],['Saudade','#8E7DBE'],['Vergonha','#F4A6A6'],['Medo','#5C5470']];
+const OPT={
+ face:[['oval','Rosto fino'],['redondo','Rosto arredondado']],
+ ears:[['humana','Orelhas comuns'],['elfica','Orelhas de elfa']],
+ marks:[['blush','Blush'],['gloss','Gloss'],['sardas','Sardas'],['pinta','Pintinha'],['brilho','Brilhos no rosto']],
+ hair:[['wolf','Wolf cut'],['cortina','Longo com franja cortina'],['chanel','Chanel com franja'],['curto','Curtinho'],['cacheado','Cacheado volumoso'],['box','Box braids'],['coque','Coque bagunçado'],['rabo','Rabo alto']],
+ eyes:[['amendoados','Amendoados'],['delineado','Com delineado'],['grandes','Grandes'],['semicerrados','Olhar tranquilo'],['sorrindo','Sorrindo']],
+ acc:[['fones','Fones grandes'],['oculos','Óculos'],['argolas','Argolas'],['piercing','Piercing no nariz'],['choker','Choker'],['colar','Colar de estrela'],['presilhas','Presilhas'],['gatinha','Tiara de gatinha'],['bone','Boné'],['bucket','Chapéu bucket']],
+ outfit:[['moletom','Moletom oversized'],['jaqueta','Jaqueta jeans'],['xadrez','Camisa xadrez aberta'],['listrada','Blusa listrada'],['puffer','Jaqueta puffer']],
+ power:[['asas','Voar com asas'],['luz','Luz nas mãos'],['bolhas','Escudo de bolhas'],['animais','Falar com animais'],['flores','Fazer flores crescerem'],['invisivel','Ficar invisível'],['portal','Teletransporte'],['coracao','Sentir o que os outros sentem'],['tempo','Pausar o tempo']],
+ pers:['Divertida','Tímida','Sonhadora','Corajosa','Curiosa','Calma','Agitada','Criativa','Sensível','Teimosa','Organizada','Engraçada','Observadora','Falante','Determinada','Carinhosa'],
+ quals:['Desenhar','Cuidar dos outros','Inventar histórias','Fazer amigos','Cantar ou dançar','Escutar','Esportes','Resolver problemas','Fazer rir','Lembrar de detalhes','Cozinhar','Jogar games','Ler','Ajudar animais'],
+ dev:['Paciência','Confiança','Coragem para falar','Organização','Gentileza comigo','Pedir ajuda','Foco','Calma','Dizer não']
+};
+const lab=(k,v)=>(OPT[k].find(x=>x[0]===v)||[])[1]||v;
+
+function shade(h,a){let n=parseInt(h.slice(1),16),r=n>>16,g=n>>8&255,b=n&255;const f=a<0?0:255,p=Math.abs(a);r=Math.round((f-r)*p+r);g=Math.round((f-g)*p+g);b=Math.round((f-b)*p+b);return'#'+((1<<24)|(r<<16)|(g<<8)|b).toString(16).slice(1)}
+const star=(x,y,r,f)=>{let p='';for(let i=0;i<10;i++){const a=Math.PI/5*i-Math.PI/2,rr=i%2?r*.45:r;p+=(i?'L':'M')+(x+rr*Math.cos(a)).toFixed(1)+','+(y+rr*Math.sin(a)).toFixed(1)}return`<path d="${p}Z" fill="${f}"/>`};
+const flower=(x,y,r,c)=>{let s='';for(let i=0;i<5;i++){const a=i*Math.PI*2/5;s+=`<circle cx="${(x+r*Math.cos(a)).toFixed(1)}" cy="${(y+r*Math.sin(a)).toFixed(1)}" r="${r*.75}" fill="${c}"/>`}return s+`<circle cx="${x}" cy="${y}" r="${r*.6}" fill="#FFE066"/>`};
+
+function hairBack(st,c){
+ const d=shade(c,-.22);
+ if(st==='cortina')return`<path d="M128 170C122 100 160 82 200 82s78 18 72 88l12 210c-24 12-48 6-56-4h-56c-8 10-32 16-56 4z" fill="${c}"/><path d="M150 250c-4 50 0 90 6 120M250 250c4 50 0 90-6 120" stroke="${d}" stroke-width="3" fill="none" opacity=".5"/>`;
+ if(st==='wolf')return`<path d="M126 165C120 98 160 80 200 80s80 18 74 85l12 85-18-10 8 60-24-18-2 38-24-20h-52l-24 20-2-38-24 18 8-60-18 10z" fill="${c}"/>`;
+ if(st==='chanel')return`<path d="M128 170C124 100 160 84 200 84s76 16 72 86l8 92c-20 8-140 8-160 0z" fill="${c}"/>`;
+ if(st==='cacheado'){const P=[[124,270],[110,228],[106,182],[114,138],[138,104],[172,84],[228,84],[262,104],[286,138],[294,182],[290,228],[276,270]];return`<ellipse cx="200" cy="175" rx="92" ry="96" fill="${c}"/>`+P.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="38" fill="${c}"/>`).join('')}
+ if(st==='box'){let s='';for(let x=116;x<=284;x+=12){const h=300+((x*7)%40);s+=`<rect x="${x}" y="130" width="11" height="${h-130}" rx="5.5" fill="${c}"/>`;for(let y=150;y<h-10;y+=14)s+=`<path d="M${x+2} ${y}l7 6" stroke="${d}" stroke-width="2"/>`}return`<ellipse cx="200" cy="150" rx="78" ry="70" fill="${c}"/>`+s}
+ if(st==='coque')return`<circle cx="200" cy="78" r="36" fill="${c}"/><path d="M176 62q24-22 50 4M184 96q20-30 40-6" stroke="${d}" stroke-width="3" fill="none"/><path d="M232 52q20-10 22 8" stroke="${c}" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+ if(st==='rabo')return`<path d="M220 96c80-26 100 74 80 204-8 40-26 44-30 26 20-86 16-176-38-206z" fill="${c}"/><rect x="216" y="92" width="22" height="14" rx="6" fill="#FF4F8B" transform="rotate(-20 227 99)"/>`;
+ return'';
+}
+function hairFront(st,c){
+ const cap=`<path d="M130 172C126 102 166 84 200 84s74 18 70 88l-8-22-8 20-10-34-12 32-14-36-10 30-10-30-12 34-12-32-10 34-10-20z" fill="${c}"/><path d="M176 112l-6 40M212 108l4 44M240 120l8 34M160 124l-10 30" stroke="${shade(c,-.3)}" stroke-width="3" stroke-linecap="round" opacity=".6"/>`;
+ if(st==='cortina')return`<path d="M134 156C134 106 166 90 200 90s66 16 66 66c-14-30-36-42-66-42s-52 12-66 42z" fill="${c}"/>`+`<path d="M200 100c-30 0-60 14-68 72 8-30 28-44 60-48zM200 100c30 0 60 14 68 72-8-30-28-44-60-48z" fill="${c}"/>`;
+ if(st==='wolf')return`<path d="M132 170C130 104 166 88 200 88s70 16 68 82l-12-28-6 20-14-32-10 22-12-26-14 24-14-24-12 26-10-22-14 32-6-20z" fill="${c}"/>`;
+ if(st==='chanel')return`<path d="M136 152C138 104 168 92 200 92s62 12 64 60z" fill="${c}"/>`;
+ if(st==='curto')return`<path d="M134 168C128 102 170 84 208 88c44 4 66 28 60 80-12-34-40-48-76-42-26 6-46 18-58 42z" fill="${c}"/><path d="M134 168c-6-20-4-40 4-52" stroke="${c}" stroke-width="10" stroke-linecap="round"/>`;
+ if(st==='cacheado')return[[142,142],[160,116],[186,102],[214,102],[240,116],[258,142]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="21" fill="${c}"/>`).join('');
+ if(st==='box')return`<path d="M134 160C134 106 166 92 200 92s66 14 66 68c-12-32-40-46-64-48h-4c-24 2-52 16-64 48z" fill="${c}"/>`;
+ if(st==='coque')return cap+`<path d="M138 160q-8 40 2 70M262 160q8 40-2 70" stroke="${c}" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+ return cap;
+}
+function locks(hc){
+ const ln=shade(hc,-.5),li=shade(hc,.3),ty=x=>(104+.0125*(x-200)**2).toFixed(1);
+ return[[150,146,200],[174,180,188],[200,199,214],[226,220,188],[250,254,200]].map(([x,t,y])=>{const L=x-14,R=x+14;return`<path d="M${L} ${ty(L)}Q${x-6} ${y-44} ${t} ${y}Q${x+8} ${y-46} ${R} ${ty(R)}z" fill="${hc}"/><path d="M${L} ${+ty(L)+18}Q${x-6} ${y-44} ${t} ${y}Q${x+8} ${y-46} ${R} ${+ty(R)+18}" fill="none" stroke="${ln}" stroke-width="2" stroke-linejoin="round"/><path d="M${x+2} ${+ty(x)+16}Q${x+2} ${y-40} ${t} ${y-12}" stroke="${li}" stroke-width="2" fill="none" opacity=".7"/>`}).join('');
+}
+function sheen(hc){
+ const a=shade(hc,.5);
+ return`<path d="M144 122Q200 96 256 122L250 130 244 122 236 134 228 120 218 134 208 118 198 132 188 118 178 134 168 120 158 132 150 124z" fill="${a}" opacity=".75"/><path d="M226 108l6-1-3 9-5 1z" fill="#fff" opacity=".85"/>`;
+}
+function eyes(st,col,sk,boy){
+ const LC='#2A1410';
+ const one=(x,m,id)=>{
+  const f=v=>x+m*v;
+  if(st==='sorrindo')return`<path d="M${f(-22)} 200Q${x} 176 ${f(24)} 196" stroke="${LC}" stroke-width="5" fill="none" stroke-linecap="round"/>`+(boy?'':`<path d="M${f(23)} 196l${9*m} -6M${f(22)} 192l${7*m} -9" stroke="${LC}" stroke-width="3" stroke-linecap="round"/>`);
+  const k=st==='grandes'?1.12:1,w=boy?.9:1,Y=196;
+  const W=`M${f(-24*w)} ${Y}C${f(-22*w)} ${Y-22*k} ${f(16*w)} ${Y-30*k} ${f(26*w)} ${Y-10}C${f(22*w)} ${Y+14*k} ${f(-12*w)} ${Y+20*k} ${f(-24*w)} ${Y}z`;
+  let s=`<clipPath id="${id}"><path d="${W}"/></clipPath><path d="${W}" fill="#fff"/><g clip-path="url(#${id})"><ellipse cx="${f(2)}" cy="${Y-1}" rx="${15*k*w}" ry="${19*k}" fill="url(#gI)"/><path d="M${f(-16)} ${Y-14}Q${f(2)} ${Y-24} ${f(20)} ${Y-14}V${Y-6}Q${f(2)} ${Y-16} ${f(-16)} ${Y-6}z" fill="${shade(col,-.65)}" opacity=".55"/><ellipse cx="${f(2)}" cy="${Y}" rx="${15*k*w}" ry="${19*k}" fill="none" stroke="${shade(col,-.6)}" stroke-width="1.6"/><ellipse cx="${f(2)}" cy="${Y+1}" rx="${4.5*k}" ry="${9*k}" fill="#140A18"/><path d="M${f(-9)} ${Y+11}q${11*m} 6 ${22*m} -1" stroke="${shade(col,.7)}" stroke-width="2.6" fill="none" opacity=".8"/><ellipse cx="${x-6}" cy="${Y-8}" rx="${8*k}" ry="${4.2*k}" fill="#fff" transform="rotate(-18 ${x-6} ${Y-8})"/><circle cx="${x+8}" cy="${Y+7}" r="${2.4*k}" fill="#fff"/><path d="${W}" fill="none" stroke="#000" stroke-opacity=".1" stroke-width="5"/></g>`;
+  if(st==='semicerrados')s+=`<path d="M${f(-28)} ${Y+2}Q${x} ${Y-20} ${f(30)} ${Y-6}L${f(30)} ${Y-40}H${f(-28)}z" fill="${sk}"/><path d="M${f(-25)} ${Y+1}Q${x} ${Y-16} ${f(27)} ${Y-6}" stroke="${LC}" stroke-width="${boy?4:5}" fill="none" stroke-linecap="round"/>`;
+  else s+=`<path d="M${f(-26*w)} ${Y+2}C${f(-24*w)} ${Y-26*k} ${f(16*w)} ${Y-36*k} ${f(30*w)} ${Y-12}L${f(27*w)} ${Y-8}C${f(14*w)} ${Y-28*k} ${f(-20*w)} ${Y-20*k} ${f(-26*w)} ${Y+2}z" fill="${LC}"/>`;
+  if(!boy){s+=st==='delineado'?`<path d="M${f(28)} ${Y-11}l${15*m} -10l${-5*m} 12z" fill="${LC}"/>`:`<path d="M${f(27)} ${Y-10}l${10*m} -7M${f(28)} ${Y-5}l${11*m} -2" stroke="${LC}" stroke-width="2.6" stroke-linecap="round"/>`;
+   s+=`<path d="M${f(4)} ${Y+17*k}Q${f(16)} ${Y+15*k} ${f(23)} ${Y+5}" stroke="${LC}" stroke-width="1.6" fill="none" opacity=".7"/>`}
+  return s;
+ };
+ return one(166,-1,'cEL')+one(234,1,'cER');
+}
+function body(c){
+ const o=c.outfitC,d=shade(o,-.2),l=shade(o,.4),T=f=>`<path d="M70 500c4-140 50-182 130-182s126 42 130 182z" fill="${f}"/>`;
+ const tee=shade(c.fav,.55);
+ if(c.outfit==='jaqueta')return T(o)+`<path d="M164 320l36 110 36-110z" fill="${tee}"/><path d="M150 326l48 96-30-104zM250 326l-48 96 30-104z" fill="${d}"/><path d="M92 400c20-6 34-4 46 0M308 400c-20-6-34-4-46 0" stroke="${l}" stroke-width="3" stroke-dasharray="5 5" fill="none"/><rect x="104" y="420" width="44" height="30" rx="5" fill="${d}"/><rect x="252" y="420" width="44" height="30" rx="5" fill="${d}"/><circle cx="126" cy="430" r="3.5" fill="#E5C07B"/><circle cx="274" cy="430" r="3.5" fill="#E5C07B"/>`;
+ if(c.outfit==='xadrez')return T('url(#pPlaid)')+`<path d="M168 320l32 100 32-100z" fill="${tee}"/>${star4(200,370,12,c.fav)}<path d="M156 322l40 30-22-38zM244 322l-40 30 22-38z" fill="${d}"/>`;
+ if(c.outfit==='listrada')return T('url(#pStripe)')+`<path d="M170 322q30 22 60 0" stroke="${d}" stroke-width="6" fill="none" stroke-linecap="round"/>`;
+ if(c.outfit==='puffer')return T(o)+[360,396,432,468].map(y=>`<path d="M${y<380?96:80} ${y}q120 18 ${y<380?208:240} 0" stroke="${d}" stroke-width="4" fill="none"/>`).join('')+`<rect x="162" y="290" width="76" height="46" rx="18" fill="${o}" stroke="${d}" stroke-width="3"/><path d="M200 300v180" stroke="${l}" stroke-width="4"/>`;
+ return T(o)+`<path d="M142 332c4-36 112-36 116 0-10 22-106 22-116 0z" fill="${d}"/><path d="M186 344l-4 54M214 344l4 54" stroke="${l}" stroke-width="4" stroke-linecap="round"/><rect x="138" y="428" width="124" height="52" rx="18" fill="${d}"/>`;
+}
+const star4=(x,y,r,f)=>`<path d="M${x} ${y-r}Q${x+r*.18} ${y-r*.18} ${x+r} ${y}Q${x+r*.18} ${y+r*.18} ${x} ${y+r}Q${x-r*.18} ${y+r*.18} ${x-r} ${y}Q${x-r*.18} ${y-r*.18} ${x} ${y-r}z" fill="${f}"/>`;
+const SPOTS=[[64,120],[336,128],[52,250],[348,256],[100,52],[300,48]];
+let uidN=0;
+function charSVG(c,w,h,vb,extra,ov){
+ const u='u'+(++uidN);
+ const sk=c.skin,hc=c.hairC,fav=c.fav,P=c.power,sd=shade(sk,-.12),o=c.outfitC,A=c.acc||[],m=c.marks||[];
+ let back='',front='';
+ if(P==='asas'){const wing=`<path d="M176 346C90 246 18 296 32 388c22-22 50-14 72 14 8-30 36-40 68-40z" fill="#fff" opacity=".92" stroke="${shade(fav,-.15)}" stroke-width="4"/><path d="M150 342c-40-20-70-10-86 16M140 358c-30-6-52 4-64 22" stroke="${shade(fav,-.1)}" stroke-width="3" fill="none" opacity=".6"/>`;back+=wing+`<g transform="translate(400 0) scale(-1 1)">${wing}</g>`}
+ if(P==='portal')back+=`<ellipse cx="200" cy="240" rx="172" ry="205" fill="none" stroke="url(#gP)" stroke-width="16"/><ellipse cx="200" cy="240" rx="150" ry="183" fill="none" stroke="#fff" stroke-width="3" opacity=".6" stroke-dasharray="6 14"/>`;
+ if(P==='luz')front+=[[70,452],[330,452]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="46" fill="url(#gL)"/><circle cx="${p[0]}" cy="${p[1]}" r="14" fill="#FFFBE0"/>${star4(p[0]+(p[0]<200?-26:26),p[1]-42,10,'#FFF3A0')}`).join('');
+ if(P==='bolhas')front+=`<circle cx="200" cy="250" r="186" fill="#fff" fill-opacity=".1" stroke="#fff" stroke-opacity=".85" stroke-width="5"/><path d="M80 160a150 150 0 0 1 70-80" stroke="#fff" stroke-width="10" stroke-linecap="round" fill="none" opacity=".8"/><circle cx="362" cy="100" r="14" fill="#fff" fill-opacity=".2" stroke="#fff" stroke-width="3"/><circle cx="40" cy="420" r="10" fill="#fff" fill-opacity=".2" stroke="#fff" stroke-width="3"/>`;
+ if(P==='animais'){const a=shade(fav,-.25);front+=`<ellipse cx="344" cy="474" rx="40" ry="8" fill="rgba(0,0,0,.15)"/><path d="M316 420l6-30 18 22zM372 420l-6-30-18 22z" fill="${a}"/><ellipse cx="344" cy="440" rx="38" ry="34" fill="${a}"/><ellipse cx="344" cy="452" rx="20" ry="16" fill="${shade(fav,.6)}"/><circle cx="332" cy="434" r="5" fill="#1A1020"/><circle cx="356" cy="434" r="5" fill="#1A1020"/><path d="M338 448q6 5 12 0" stroke="#1A1020" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M40 82q14-14 28 0 14-14 28 0" stroke="${shade(fav,-.4)}" stroke-width="5" fill="none" stroke-linecap="round"/>`}
+ if(P==='flores')front+=`<path d="M0 470c40-40 70 10 100-30M400 470c-40-40-70 10-100-30" stroke="#3F9A52" stroke-width="8" fill="none" stroke-linecap="round"/>`+flower(100,438,12,'#FF7EB6')+flower(48,416,10,'#FFFFFF')+flower(300,438,12,'#FFB627')+flower(352,416,10,'#9B5DE5')+flower(20,470,9,shade(fav,.2))+flower(380,470,9,'#FF4F8B');
+ if(P==='coracao')front+=`<circle cx="200" cy="410" r="52" fill="url(#gH)"/><path d="M200 432c-30-20-40-34-40-46 0-12 10-20 20-20 8 0 16 6 20 12 4-6 12-12 20-12 10 0 20 8 20 20 0 12-10 26-40 46z" fill="#FF4F8B" stroke="#fff" stroke-width="4"/>`;
+ if(P==='tempo')front+=`<circle cx="336" cy="100" r="34" fill="#FFFBE6" stroke="#E59400" stroke-width="6"/><path d="M336 78v22l14 10" stroke="#2B2240" stroke-width="5" fill="none" stroke-linecap="round"/>`+star4(60,120,12,'#fff')+star4(80,380,10,'#fff')+star4(350,330,10,'#fff');
+ if(P==='invisivel')front+=[[60,100],[340,80],[70,320],[330,290],[120,50],[290,420]].map(p=>star4(p[0],p[1],12,'#fff')).join('');
+ const emo=(c.emos||[]).slice(0,6).map((e,i)=>{const col=(EMO.find(x=>x[0]===e)||[0,'#fff'])[1],p=SPOTS[i];return`<circle cx="${p[0]}" cy="${p[1]}" r="24" fill="${col}" opacity=".28"/><circle cx="${p[0]}" cy="${p[1]}" r="14" fill="${col}" stroke="#fff" stroke-width="3"/><circle cx="${p[0]-4}" cy="${p[1]-4}" r="3.5" fill="#fff" opacity=".8"/>`}).join('');
+ const LN=shade(sk,-.55),OL=`stroke="${LN}" stroke-width="2.2" stroke-linejoin="round"`;
+ const ears=c.ears==='elfica'?`<path d="M138 180l-42-34 40 62z" fill="${sd}" ${OL}/><path d="M262 180l42-34-40 62z" fill="${sd}" ${OL}/>`:`<ellipse cx="134" cy="198" rx="10" ry="15" fill="${sd}" ${OL}/><ellipse cx="266" cy="198" rx="10" ry="15" fill="${sd}" ${OL}/>`;
+ const head=c.face==='redondo'?`<path d="M130 162c0-56 34-70 70-70s70 14 70 70c0 46-14 66-32 84-12 12-24 20-38 24-14-4-26-12-38-24-18-18-32-38-32-84z" fill="${sk}" ${OL}/>`:`<path d="M132 160c0-56 34-68 68-68s68 12 68 68c0 44-12 64-30 82-12 12-24 22-38 26-14-4-26-14-38-26-18-18-30-38-30-82z" fill="${sk}" ${OL}/>`;
+ let face=`<path d="M146 166q18-8 36-3M218 163q18-5 36 3" stroke="${LN}" stroke-width="${c.boy?4.5:2.5}" fill="none" stroke-linecap="round"/>`+eyes(c.eyes,c.eyeC,sk,c.boy)+`<path d="M200 224l2 3" stroke="${LN}" stroke-width="2" stroke-linecap="round" opacity=".6"/><circle cx="198" cy="221" r="2" fill="#fff" opacity=".7"/>`;
+ const lip=m.includes('gloss')?'#D94A6E':LN;
+ face+=`<path d="M192 243q8 5 16 0" stroke="${lip}" stroke-width="${m.includes('gloss')?4:2.4}" fill="none" stroke-linecap="round"/>`+(m.includes('gloss')?`<path d="M198 245h4" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".7"/>`:'');
+ if(m.includes('blush'))face+=`<ellipse cx="156" cy="226" rx="20" ry="10" fill="url(#gB)"/><ellipse cx="244" cy="226" rx="20" ry="10" fill="url(#gB)"/><path d="M148 228l4-6M155 228l4-6M162 228l4-6M238 228l4-6M245 228l4-6M252 228l4-6" stroke="#E8557A" stroke-width="1.4" stroke-linecap="round" opacity=".55"/>`;
+ if(m.includes('sardas'))face+=[[162,222],[171,227],[154,229],[238,222],[229,227],[246,229]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="2" fill="${shade(sk,-.35)}"/>`).join('');
+ if(m.includes('pinta'))face+=`<circle cx="226" cy="244" r="2.6" fill="${shade(sk,-.5)}"/>`;
+ if(m.includes('brilho'))face+=star4(146,206,7,'#FFE36E')+star4(256,208,5,'#9CE7FF');
+ let acc='',top='',neck='',neckIn='';
+ if(A.includes('argolas'))acc+=`<circle cx="133" cy="220" r="10" fill="none" stroke="#E5B94E" stroke-width="3.5"/><circle cx="267" cy="220" r="10" fill="none" stroke="#E5B94E" stroke-width="3.5"/>`;
+ if(A.includes('piercing'))acc+=`<circle cx="206" cy="226" r="2.4" fill="#E8E8F0" stroke="#9A9AB0"/>`;
+ if(A.includes('oculos'))acc+=`<circle cx="166" cy="195" r="28" fill="#fff" fill-opacity=".12" stroke="#2B2240" stroke-width="3.5"/><circle cx="234" cy="195" r="28" fill="#fff" fill-opacity=".12" stroke="#2B2240" stroke-width="3.5"/><path d="M194 192q6-4 12 0M138 192l-4-2M262 192l4-2" stroke="#2B2240" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+ if(A.includes('presilhas'))top+=`<rect x="234" y="118" width="26" height="7" rx="3.5" fill="#FF4F8B" transform="rotate(25 247 121)"/><rect x="238" y="132" width="26" height="7" rx="3.5" fill="#FFC93C" transform="rotate(25 251 135)"/>`;
+ if(A.includes('gatinha'))top+=`<path d="M136 150C136 80 264 80 264 150" stroke="#2B2D42" stroke-width="6" fill="none"/><path d="M146 116l2-38 30 22zM254 116l-2-38-30 22z" fill="#2B2D42"/><path d="M154 108l2-18 14 10zM246 108l-2-18-14 10z" fill="#FF9EBB"/>`;
+ if(A.includes('fones'))top+=`<path d="M126 182C118 66 282 66 274 182" stroke="#2B2D42" stroke-width="11" fill="none"/><rect x="112" y="162" width="28" height="48" rx="12" fill="${shade(fav,-.2)}"/><rect x="260" y="162" width="28" height="48" rx="12" fill="${shade(fav,-.2)}"/>`;
+ if(A.includes('bone'))top+=`<path d="M130 142C128 76 272 76 270 142z" fill="${shade(fav,-.1)}"/><path d="M130 140c40-12 110-14 162 6-40 10-120 8-162-6z" fill="${shade(fav,-.3)}"/><circle cx="200" cy="82" r="6" fill="${shade(fav,-.3)}"/>`;
+ if(A.includes('bucket'))top+=`<path d="M140 132C142 78 258 78 260 132z" fill="${shade(o,.15)}"/><ellipse cx="200" cy="134" rx="94" ry="16" fill="${shade(o,-.1)}"/>`;
+ if(A.includes('choker'))neck+=`<rect x="183" y="274" width="34" height="8" rx="4" fill="#1A1020"/><circle cx="200" cy="286" r="4" fill="#E5B94E"/>`;
+ if(A.includes('colar'))neckIn+=`<path d="M170 318q30 34 60 0" stroke="#E5B94E" stroke-width="2.5" fill="none"/>${star4(200,336,7,'#E5B94E')}`;
+ if(ov)return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 480" ${w?`width="${w}" height="${h}"`:''} aria-hidden="true"><defs><radialGradient id="gL"><stop offset="0" stop-color="#FFF7B0"/><stop offset="1" stop-color="#FFF7B0" stop-opacity="0"/></radialGradient><radialGradient id="gH"><stop offset="0" stop-color="#FFB3CF"/><stop offset="1" stop-color="#FFB3CF" stop-opacity="0"/></radialGradient><linearGradient id="gP" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9B5DE5"/><stop offset=".5" stop-color="#3AA8FF"/><stop offset="1" stop-color="#FF4F8B"/></linearGradient></defs><g opacity="${P==='asas'?.6:1}">${back}</g>${emo}${front}</svg>`.replace(/\b(gL|gH|gP)\b/g,x=>x+u);
+ const op=P==='invisivel'?' opacity=".78"':'';
+ const pat=`<pattern id="pPlaid" width="44" height="44" patternUnits="userSpaceOnUse"><rect width="44" height="44" fill="${o}"/><rect width="16" height="44" fill="${shade(o,-.3)}" opacity=".55"/><rect width="44" height="16" fill="${shade(o,-.3)}" opacity=".55"/><path d="M30 0v44M0 30h44" stroke="#fff" stroke-width="2" opacity=".5"/></pattern><pattern id="pStripe" width="20" height="22" patternUnits="userSpaceOnUse"><rect width="20" height="22" fill="${o}"/><rect y="12" width="20" height="8" fill="#FBFAF7"/></pattern>`;
+ return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb||'0 0 400 480'}" ${w?`width="${w}" height="${h}"`:''} ${extra||''} role="img" aria-label="Ilustração da personagem">
+<defs><radialGradient id="gA" cx="50%" cy="42%" r="62%"><stop offset="0" stop-color="${shade(fav,.5)}"/><stop offset="1" stop-color="${fav}"/></radialGradient>
+<radialGradient id="gB"><stop offset="0" stop-color="#FF7F98" stop-opacity=".55"/><stop offset="1" stop-color="#FF7F98" stop-opacity="0"/></radialGradient><radialGradient id="gL"><stop offset="0" stop-color="#FFF7B0"/><stop offset="1" stop-color="#FFF7B0" stop-opacity="0"/></radialGradient>
+<radialGradient id="gH"><stop offset="0" stop-color="#FFB3CF"/><stop offset="1" stop-color="#FFB3CF" stop-opacity="0"/></radialGradient>
+<linearGradient id="gI" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shade(c.eyeC,-.55)}"/><stop offset=".55" stop-color="${c.eyeC}"/><stop offset="1" stop-color="${shade(c.eyeC,.45)}"/></linearGradient><linearGradient id="gP" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9B5DE5"/><stop offset=".5" stop-color="#3AA8FF"/><stop offset="1" stop-color="#FF4F8B"/></linearGradient>${pat}</defs>
+<rect width="400" height="480" fill="${shade(fav,-.35)}"/><circle cx="200" cy="240" r="215" fill="url(#gA)"/><path d="M0 380c80-30 140 20 220-10s130-40 180-10v120H0z" fill="${shade(fav,-.2)}" opacity=".5"/>
+${[[38,36],[364,40],[26,190],[378,206],[356,392],[22,340]].map(p=>star4(p[0],p[1],9,'#fff')).join('')}
+${back}${emo}<g${op}><g ${c.hair==="cacheado"||c.hair==="box"?"":OL.replace(LN,shade(hc,-.5))}>${hairBack(c.hair,hc)}</g><path d="M184 240h32v90h-32z" fill="${sd}" ${OL}/><g transform="translate(0 -14)" stroke="${shade(o,-.55)}" stroke-width="2.2" stroke-linejoin="round">${body(c)}${neckIn}</g>${neck}${ears}${head}<path d="M184 262q16 18 32 0v22q-16 10-32 0z" fill="${shade(sk,-.22)}" opacity=".6"/><path d="M268 160c0 44-12 64-30 82-12 12-24 22-38 26 20-12 40-30 50-50 10-18 14-34 14-58z" fill="${shade(sk,-.1)}" opacity=".55"/>${face}<g ${c.hair==="cacheado"||c.hair==="box"?"":OL.replace(LN,shade(hc,-.5))}>${hairFront(c.hair,hc)}</g>${["cortina","wolf","coque","rabo"].includes(c.hair)?locks(hc):""}${c.hair==='cacheado'?'':sheen(hc)}${acc}${top}</g>${front}</svg>`.replace(/\b(gA|gB|gL|gH|gP|gI|cEL|cER|pPlaid|pStripe)\b/g,x=>x+u);
+}
+
+/* ---------- estado ---------- */
+const fresh=()=>({ans:{},open:{},psy:{},done:{},char:{skin:'#E6AE86',face:'oval',ears:'humana',marks:['blush','gloss'],hair:'wolf',hairC:'#3A2418',eyes:'delineado',eyeC:'#5A3825',acc:['fones','argolas'],outfit:'jaqueta',outfitC:'#5B7DB8',fav:'#9B5DE5',power:'asas',pers:[],quals:[],emos:['Alegria','Curiosidade'],dev:'',phrase:''},name:'',msg:'',refl:''});
+let S=fresh(),cur={s:'home'},tab=0,dl=null,pngBlob=null,pngUrl=null,resetArm=false;
+window.claude?.use?.('downloads').then(d=>{dl=d}).catch(()=>{});
+let PSY=false;const setMode=()=>{PSY=location.hash==='#psicologo';document.body.classList.toggle('psy',PSY)};setMode();
+const KEY='lumi-respostas-v1';
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&o.char){const f=fresh();S={...f,...o,char:{...f.char,...o.char}}}}catch(e){}
+async function saveFile(name,data){
+ if(dl){await dl.save({filename:name,data});return}
+ const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type:'text/plain;charset=utf-8'})),a=document.createElement('a');
+ a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+}
+const b64e=t=>{const b=new TextEncoder().encode(t);let s='';for(const x of b)s+=String.fromCharCode(x);return btoa(s)};
+const b64d=t=>new TextDecoder().decode(Uint8Array.from(atob(t),c=>c.charCodeAt(0)));
+function patientText(){
+ const L=['Minhas respostas · Arquipélago de Lumi',''];
+ ISL.forEach((I,i)=>{if(!S.ans[I.id]&&!S.open[I.id])return;L.push('== '+I.name+' ==');I.qs.forEach((q,k)=>L.push('- '+q.k+': '+ansText(I,q,A(i,k))));(S.open[I.id]||[]).forEach((t,k)=>{if(t)L.push('- '+I.open[k]+'\n  '+t)});L.push('')});
+ L.push('== Reflexão final ==',S.refl||'-','');
+ L.push('Código para a Anna abrir as respostas (não precisa mexer):','LUMI1:'+b64e(JSON.stringify({ans:S.ans,open:S.open,done:S.done,char:S.char,name:S.name,msg:S.msg,refl:S.refl})));
+ return L.join('\n');
+}
+
+const A=(i,q)=>(S.ans[ISL[i].id]||{})[q];
+function setA(i,q,v){(S.ans[ISL[i].id]??={})[q]=v}
+const ansText=(I,q,v)=>{if(v==null||(Array.isArray(v)&&!v.length))return'(pulou)';return Array.isArray(v)?v.map(x=>q.o[x][0]).join(', '):q.o[v][0]};
+
+/* ---------- telas ---------- */
+const app=$('#app');
+function go(n){cur=n;resetPng();render();window.scrollTo({top:0})}
+function render(){
+ if(cur.s==='isl')S.at=cur.i;else if(cur.s==='char'||cur.s==='result'||cur.s==='end')S.at=5;
+ persist();
+ dots();
+ const f={home,isl,char:maker,result,end}[cur.s];
+ app.innerHTML=`<div class="pop">${f()}</div>`;
+ if(cur.s==='result')drawPreviewCard();
+ paintComp();
+}
+function dots(){
+ $('#dots').innerHTML=ISL.map((I,i)=>`<button class="dot ${S.done[I.id]?'done':''} ${cur.s==='isl'&&cur.i===i?'now':''}" style="--c:${I.c}" data-act="isl" data-i="${i}" aria-label="${esc(I.name)}${S.done[I.id]?' (concluída)':''}">${emb(I.e)}</button>`).join('')+
+ '';
+}
+const MP=[[130,560],[330,250],[530,560],[730,250],[930,560],[1070,250]];
+const TOKP=[[262,560],[466,262],[664,566],[866,262],[1062,566],[918,330]];
+const nextIsl=()=>{const n=ISL.findIndex(I=>!S.done[I.id]);return n<0?5:n};
+function deco(k,x,y,c){
+ const g=(s)=>`<g transform="translate(${x} ${y})">${s}</g>`;
+ const tree=(tx,ty,s,col)=>`<rect x="${tx-4*s}" y="${ty-6*s}" width="${8*s}" height="${18*s}" rx="3" fill="#7A4A2A"/><circle cx="${tx}" cy="${ty-16*s}" r="${18*s}" fill="${col}"/><circle cx="${tx-6*s}" cy="${ty-22*s}" r="${7*s}" fill="#fff" opacity=".18"/>`;
+ const pine=(tx,ty,s)=>`<rect x="${tx-3*s}" y="${ty-4*s}" width="${6*s}" height="${12*s}" fill="#7A4A2A"/><path d="M${tx} ${ty-46*s}l${18*s} ${30*s}h${-36*s}zM${tx} ${ty-30*s}l${22*s} ${28*s}h${-44*s}z" fill="#2E8B57"/>`;
+ if(k===0)return g(`<rect x="-46" y="-54" width="54" height="40" rx="4" fill="#FFF3D6" stroke="#B7791F" stroke-width="2"/><path d="M-54 -52l35-26 35 26z" fill="#E4572E"/><rect x="-28" y="-36" width="16" height="22" rx="2" fill="#8B5A2B"/><circle cx="34" cy="-34" r="16" fill="none" stroke="#6B7280" stroke-width="7" stroke-dasharray="6 5"/><circle cx="34" cy="-34" r="6" fill="#6B7280"/><path d="M52 -70l0 0" /><circle cx="48" cy="-112" r="18" fill="#FF4F8B"/><path d="M36 -100q12 14 24 0" fill="#E0306E"/><path d="M40 -96l4 18M56 -96l-4 18" stroke="#7A4A2A" stroke-width="2"/><rect x="40" y="-80" width="16" height="10" rx="2" fill="#B7791F"/>`);
+ if(k===1)return g(tree(-44,-14,1,'#3FA34D')+tree(10,-22,1.2,'#2E8B57')+tree(52,-12,.9,'#4CBB5A')+[[-60,-60],[-20,-80],[30,-90],[70,-56],[0,-50],[-40,-96]].map(([a,b])=>`<circle cx="${a}" cy="${b}" r="9" fill="#F4FF7A" opacity=".35" class="glow"/><circle cx="${a}" cy="${b}" r="3.5" fill="#F4FF7A"/>`).join(''));
+ if(k===2)return g(`<ellipse cx="0" cy="-14" rx="62" ry="16" fill="#9BE7F2" stroke="#fff" stroke-width="3"/><ellipse cx="-14" cy="-18" rx="20" ry="4" fill="#fff" opacity=".7"/><path d="M58 -20v-26M64 -18v-20M52 -18v-18" stroke="#2E8B57" stroke-width="4" stroke-linecap="round"/><ellipse cx="58" cy="-48" rx="3" ry="8" fill="#7A4A2A"/>`+tree(-62,-18,.8,'#36B3A6'));
+ if(k===3)return g(pine(-56,-10,1.1)+pine(56,-12,1)+`<rect x="-20" y="-96" width="40" height="82" rx="4" fill="#F7E1C8" stroke="#B7791F" stroke-width="2"/><path d="M-26 -96l26 -26 26 26z" fill="#E4572E"/><circle cx="0" cy="-66" r="15" fill="#fff" stroke="#3B2B10" stroke-width="3"/><path d="M0 -66v-10M0 -66l7 4" stroke="#3B2B10" stroke-width="3" stroke-linecap="round" class="hand"/><rect x="-8" y="-32" width="16" height="18" rx="2" fill="#8B5A2B"/>`);
+ if(k===4)return g(`<ellipse cx="-50" cy="-14" rx="22" ry="12" fill="#8C8C9A"/><ellipse cx="54" cy="-12" rx="18" ry="10" fill="#9C9CAA"/><path d="M-16 -16l6 -92h20l6 92z" fill="#fff" stroke="#B0B0C0" stroke-width="2"/><path d="M-14 -40h28l-1.5 -22h-25zM-11 -84h22l-1 -14h-20z" fill="#E4572E"/><rect x="-14" y="-122" width="28" height="18" rx="3" fill="#FFE066" stroke="#3B2B10" stroke-width="2"/><path d="M-18 -124h36l-18 -16z" fill="#3B2B10"/><path d="M14 -114l70 -22v44zM-14 -114l-70 -22v44z" fill="#FFF7B0" opacity=".35" class="glow"/>`);
+ return g(`<rect x="-40" y="-30" width="80" height="16" rx="4" fill="#C084FC"/><path d="M0 -112l10 22 24 3-18 16 5 24-21-12-21 12 5-24-18-16 24-3z" fill="#FFC93C" stroke="#E59400" stroke-width="3" class="glow"/><circle cx="-56" cy="-60" r="4" fill="#fff"/><circle cx="58" cy="-80" r="3" fill="#fff"/><circle cx="46" cy="-40" r="2.5" fill="#fff"/>`);
+}
+function boat(){return`<g id="tok"><ellipse cx="0" cy="18" rx="34" ry="7" fill="#1E4FB8" opacity=".35"/><path d="M-30 4h60l-10 16h-40z" fill="#8B5A2B" stroke="#5C3A1A" stroke-width="2"/><path d="M0 4v-48" stroke="#5C3A1A" stroke-width="3"/><path d="M2 -44l26 38h-26z" fill="#fff" stroke="#D0D7E2" stroke-width="2"/><path d="M-2 -38l-20 32h20z" fill="#FF4F8B"/>${star(14,-18,7,'#FFC93C')}</g>`}
+function mapSVG(){
+ const W=1200,H=720,nx=nextIsl();
+ const doneN=ISL.filter(I=>S.done[I.id]).length;
+ const route=MP.map((p,i)=>i?`Q${(MP[i-1][0]+p[0])/2} ${i%2?p[1]+150:p[1]-150} ${p[0]} ${p[1]+30}`:`M${p[0]} ${p[1]+30}`).join(' ');
+ const nodes=MP.map((p,i)=>{
+  const isAt=i===5,I=ISL[i],c=isAt?'#C084FC':I.c,d=!isAt&&S.done[I.id],nxt=i===nx;
+  const name=isAt?'Reflexão final':I.name,px=p[0],py=p[1]-150,lw=name.length*12.4+30,lx=Math.min(Math.max(p[0],lw/2+8),1200-lw/2-8);
+  const avatar=isAt?`<rect x="${px-40}" y="${py-40}" width="80" height="80" fill="#FFF4C2"/><path d="M${px} ${py-26}l8 17 18 2-14 12 4 18-16-9-16 9 4-18-14-12 18-2z" fill="#FFC93C" stroke="#B7791F" stroke-width="3" stroke-linejoin="round"/>`:(imgOk[GIMG[I.e]]?`<image href="${GIMG[I.e]}" x="${px-40}" y="${py-40}" width="80" height="80" preserveAspectRatio="xMidYMid slice"/>`:charSVG(GC[I.e],80,80,'95 70 210 210',`x="${px-40}" y="${py-40}"`));
+  return`<g class="isl${nxt?' next':''}" data-act="sail" data-i="${i}" role="button" tabindex="0" aria-label="${esc(name)}${d?' (visitada)':''}${nxt?' (próxima)':''}">
+<ellipse cx="${p[0]}" cy="${p[1]+18}" rx="128" ry="40" fill="#1E4FB8" opacity=".35"/><ellipse cx="${p[0]}" cy="${p[1]+6}" rx="124" ry="42" fill="#FFE2A8"/><ellipse cx="${p[0]}" cy="${p[1]+2}" rx="124" ry="40" fill="none" stroke="#fff" stroke-width="4" opacity=".6" stroke-dasharray="14 10"/><ellipse class="top-c" cx="${p[0]}" cy="${p[1]-6}" rx="100" ry="30" fill="${c}"/><ellipse cx="${p[0]-30}" cy="${p[1]-14}" rx="40" ry="8" fill="#fff" opacity=".18"/>
+${deco(i,p[0],p[1],c)}
+${nxt?`<circle class="pulse" cx="${px}" cy="${py}" r="52" fill="none" stroke="#FFE066" stroke-width="6"/>`:''}
+<path d="M${px-14} ${py+38}L${px} ${py+62}L${px+14} ${py+38}z" fill="${d?'#FFC93C':'#fff'}"/><circle cx="${px}" cy="${py}" r="46" fill="${d?'#FFC93C':'#fff'}"/><clipPath id="mc${i}"><circle cx="${px}" cy="${py}" r="40"/></clipPath><g clip-path="url(#mc${i})">${avatar}</g>
+${d?`<circle cx="${px+38}" cy="${py-34}" r="17" fill="#2EB872" stroke="#fff" stroke-width="3"/><path d="M${px+30} ${py-34}l6 6 10-12" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`:''}
+<g class="mapLbl"><rect x="${lx-lw/2}" y="${p[1]+52}" width="${lw}" height="38" rx="19" fill="#fff" stroke="${c}" stroke-width="3"/><text x="${lx}" y="${p[1]+78}" text-anchor="middle" font-family="Outfit, sans-serif" font-weight="700" font-size="21" fill="#1E1B3A">${esc(name)}</text></g></g>`}).join('');
+ const at=Math.min(S.at??nx,5),tp=TOKP[at];
+ return`<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="Mapa do arquipélago: toque em uma ilha para navegar até ela">
+<defs><linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8FDBFF"/><stop offset="1" stop-color="#2F6BF0"/></linearGradient>
+<pattern id="wv" width="90" height="60" patternUnits="userSpaceOnUse"><path d="M6 30q11-9 22 0t22 0" stroke="#fff" stroke-width="3" fill="none" opacity=".28"/></pattern></defs>
+<rect width="${W}" height="${H}" fill="url(#sea)"/><rect class="waves" x="-90" width="${W+180}" height="${H}" fill="url(#wv)"/>
+${[[160,90,1],[620,70,1.3],[1000,560,.9]].map(([x,y,s],k)=>`<g class="cloud c${k}" transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="0" rx="46" ry="18" fill="#fff" opacity=".85"/><ellipse cx="-22" cy="-10" rx="22" ry="16" fill="#fff" opacity=".85"/><ellipse cx="18" cy="-14" rx="26" ry="20" fill="#fff" opacity=".85"/></g>`).join('')}
+<path d="${route}" stroke="#fff" stroke-width="7" stroke-dasharray="2 18" stroke-linecap="round" fill="none" opacity=".95"/>
+${nodes}
+<g id="tokWrap" transform="translate(${tp[0]} ${tp[1]})">${boat()}</g></svg>
+<div class="hud"><b>Ilhas visitadas: ${doneN} de 5</b><span>${doneN<5?'Próxima: '+esc(ISL[nx].name):'Viagem completa! Vá ao Ateliê'}</span></div>`;
+}
+let sailing=false;
+function sail(i){
+ if(sailing)return;
+ const from=Math.min(S.at??nextIsl(),5),dest=()=>{S.at=i;persist();if(i===5)go({s:'end'});else go({s:'isl',i,step:0})};
+ const el=document.getElementById('tokWrap');
+ if(!el||from===i||matchMedia('(prefers-reduced-motion: reduce)').matches)return dest();
+ sailing=true;const path=[];const st=i>from?1:-1;for(let k=from;k!==i+st;k+=st)path.push(TOKP[k]);
+ let seg=0,t0=null;const dur=420;const guard=setTimeout(()=>{if(sailing){sailing=false;dest()}},path.length*dur+900);
+ const step=ts=>{if(!t0)t0=ts;let t=Math.min((ts-t0)/dur,1),e=t<.5?2*t*t:1-(-2*t+2)**2/2;const a=path[seg],b=path[seg+1];
+  el.setAttribute('transform',`translate(${a[0]+(b[0]-a[0])*e} ${a[1]+(b[1]-a[1])*e-Math.sin(e*Math.PI)*30})`);
+  if(t<1)return requestAnimationFrame(step);seg++;t0=null;if(seg<path.length-1)return requestAnimationFrame(step);sailing=false;clearTimeout(guard);setTimeout(dest,180)};
+ requestAnimationFrame(step);
+}
+function home(){
+ const next=ISL.findIndex(I=>!S.done[I.id]);
+ return`<section class="home">
+ <div class="homeHead"><div><h1>Uma viagem pelo seu mundo de dentro</h1>
+ <p>Lumi, a estrelinha guia, vai levar você por cinco ilhas. Em cada uma mora uma personagem com perguntas e histórias. Aqui não é prova: não tem resposta certa, nem nota. Você pode pular qualquer pergunta.</p></div>
+ <div class="row" style="justify-content:flex-end"><button class="btn" data-act="isl" data-i="${next<0?0:next}">${next<=0&&!Object.keys(S.done).length?'Começar a viagem':next<0?'Rever as ilhas':'Continuar a viagem'}</button></div></div>
+ <div class="mapWrap">${mapSVG()}</div>
+ <div class="islList">${ISL.map((I,i)=>`<button class="islBtn ${S.done[I.id]?'done':''}" style="--c:${I.c}" data-act="isl" data-i="${i}">${emb(I.e)}<span><b>${esc(I.name)}</b><small>${esc(I.who)}${S.done[I.id]?' · visitada':''}</small></span></button>`).join('')}</div>
+ <p class="note">Suas respostas ficam guardadas só neste aparelho. No final, você escolhe enviar para a Anna.</p>
+ <p class="psyNote psyOnly"><b>Para o psicólogo:</b> recurso lúdico de apoio à conversa clínica, em cinco dimensões (autocrítica, autoestima, autoimagem, atenção e funções executivas, regulação emocional). Não é instrumento diagnóstico de TDAH nem de qualquer outro quadro e não gera pontuação. As observações ficam na <b>Área do psicólogo</b>, separadas da visão da paciente.</p>
+ </section>`;
+}
+function guide(I){return`<aside class="guide">${emb(I.e,0,1)}<div><h2>${esc(I.name)}</h2><p class="who">${esc(I.who)}</p><p>${esc(I.intro)}</p></div></aside>`}
+function isl(){
+ const I=ISL[cur.i],n=I.qs.length,st=cur.step;
+ const prog=`<div class="prog" aria-label="Passo ${st+1} de ${n+2}">${Array.from({length:n+2},(_,k)=>`<i class="${k<=st?'on':''}"></i>`).join('')}</div>`;
+ let body='';
+ if(st<n){
+  const q=I.qs[st],v=A(cur.i,st),multi=q.type==='multi',fr=q.type==='freq';
+  body=`${prog}<p class="qText" id="qt">${esc(q.t)}</p>${multi?'<p class="hint">Escolha quantas quiser.</p>':''}
+  <div class="opts ${fr?'freq':''}" role="${multi?'group':'radiogroup'}" aria-labelledby="qt">${q.o.map((o,k)=>{const on=multi?(v||[]).includes(k):v===k;return`<button class="opt ${multi?'multi':''}" aria-pressed="${on}" data-act="pick" data-k="${k}">${fr?`<span class="lvl">${[0,1,2,3].map(j=>`<span class="${j<=k?'f':''}"></span>`).join('')}</span>`:'<span class="mk"></span>'}<span>${esc(o[0])}</span></button>`}).join('')}</div>
+  <div class="row nav"><button class="ghost" data-act="back">Voltar</button><span class="sp"></span><button class="ghost" data-act="skip">Pular</button><button class="btn" data-act="next" ${v==null||(multi&&!v.length)?'disabled':''}>Continuar</button></div>`;
+ }else if(st===n){
+  const o=S.open[I.id]||[];
+  body=`${prog}<p class="qText">Para conversar com calma</p><p class="hint">Você pode escrever aqui ou só contar em voz alta. As duas formas valem.</p>
+  ${I.open.map((t,k)=>`<label class="q" for="op${k}">${esc(t)}</label><textarea id="op${k}" data-bind="open" data-k="${k}">${esc(o[k]||'')}</textarea>`).join('')}
+  <div class="row nav"><button class="ghost" data-act="back">Voltar</button><span class="sp"></span><button class="btn" data-act="next">Ver o resumo da ilha</button></div>`;
+ }else{
+  const psyOn=document.body.dataset.psy==='1';
+  body=`${prog}<h2>O que você contou na ${esc(I.name)}</h2>
+  <div class="sum">${I.qs.map((q,k)=>{const v=A(cur.i,k);return`<div class="sumItem"><small>${esc(q.k)}</small>${esc(ansText(I,q,v))}</div>`}).join('')}
+  ${(S.open[I.id]||[]).map((t,k)=>t?`<div class="sumItem"><small>${esc(I.open[k])}</small>${esc(t)}</div>`:'').join('')}</div>
+  <p class="warm">${esc(I.warm)}</p>
+  <div class="row nav"><button class="ghost" data-act="back">Voltar</button><button class="ghost psyOnly" data-act="psy">Ver observações (psicólogo)</button><span class="sp"></span>
+  <button class="btn" data-act="${cur.i<ISL.length-1?'nextIsl':'end'}">${cur.i<ISL.length-1?'Próxima ilha: '+esc(ISL[cur.i+1].name):'Ir para a reflexão final'}</button></div>`;
+ }
+ return`<section class="stage" style="--ic:${I.c}">${guide(I)}<div class="card">${body}</div></section>`;
+}
+
+/* ---------- criador ---------- */
+const TABS=['Aparência','Cabelo e olhos','Roupas e cores','Acessórios','Por dentro','Poderes e sonhos'];
+const TABS_G=['Base','Cabelo e olhos','Roupa e acessórios','Cor e emoções','Por dentro','Poderes e sonhos'];
+const hasPics=()=>pics().length>0,gal=hasPics;
+const tabsNow=()=>gal()?TABS_G:TABS;
+const curPic=c=>imgOk[c.pic]?c.pic:pics()[0];
+
+/* ---- personalização das imagens (recolorir cabelo, roupa e olhos com máscaras + acessórios) ---- */
+const PEYE=[[187,194,286,192],[189,202,286,206],[187,195,289,196],[177,210,275,189],[192,215,287,197],[190,170,288,167],[180,197,282,192],[172,192,260,212],[190,185,287,176],[195,222,287,217],[182,190,277,185],[190,200,287,180],[190,190,292,197],[195,202,290,210],[180,210,275,190],[182,207,285,182],[172,190,270,167],[187,192,280,172],[177,187,275,169],[190,202,282,175],[177,184,277,182],[192,190,290,196],[185,192,282,175],[187,205,282,180]];
+const GHAIR=['#16100C','#4A2E1E','#8B5A2B','#C9884A','#F2CB72','#ECE6DA','#C0392B','#FF7EB6','#8E6CFF','#3AA8FF','#2EC4B6','#7ED957'];
+const GEYE=['#5A3825','#2B1B12','#3E7CB1','#7FC8F8','#3F9A52','#9B5DE5','#D99A00','#E63946'];
+const GACCC=['#FF4F8B','#9B5DE5','#3AA8FF','#2EC4B6','#FFB627','#E63946','#2B2D42','#F5F5F5'];
+const GACC=[['oculosR','Óculos redondos'],['oculosQ','Óculos quadrados'],['laco','Laço'],['estrela','Presilha de estrela'],['flores','Coroa de flores'],['blush','Bochechas coradas'],['sardas','Sardas'],['coracao','Adesivo de coração'],['curativo','Curativo fofo'],['brilhos','Brilhinhos']];
+const GEXC=[['laco','estrela','flores'],['oculosR','oculosQ']],HASGL=[0,6,10,12,22];
+const accOn=c=>{const i=PIMG.indexOf(curPic(c));return(c.gA||[]).filter(a=>!(HASGL.includes(i)&&a.startsWith('oculos')))};
+const compDone=new Map(),compRun=new Map(),maskCache={};
+const loadImg=u=>new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src=u});
+const compKey=c=>[curPic(c),c.gH||'',c.gE||'',c.gC||'',accOn(c).join(','),c.gAC||''].join('|');
+const rgb=h=>{const n=parseInt(h.slice(1),16);return[n>>16,n>>8&255,n&255]};
+async function maskOf(i){
+ if(!maskCache[i]){const im=await loadImg('img/m'+String(i+1).padStart(2,'0')+'.png'),cv=document.createElement('canvas');cv.width=cv.height=480;const x=cv.getContext('2d');x.drawImage(im,0,0,480,480);maskCache[i]=x.getImageData(0,0,480,480).data}
+ return maskCache[i];
+}
+function recolor(px,mk,targets){
+ targets.forEach((t,ch)=>{if(!t)return;const T=rgb(t);let s=0,n=0;
+  for(let j=0;j<px.length;j+=4)if(mk[j+ch]>128){s+=.299*px[j]+.587*px[j+1]+.114*px[j+2];n++}
+  if(n<20)return;const Lr=Math.max(s/n,8),km=Math.max(255/Lr-1,.01);
+  for(let j=0;j<px.length;j+=4){const a=mk[j+ch]/255;if(!a)continue;const k=(.299*px[j]+.587*px[j+1]+.114*px[j+2])/Lr,f=k>1?Math.min(1,(k-1)/km):0;
+   for(let q=0;q<3;q++){const o=k<=1?T[q]*k:T[q]+(255-T[q])*f;px[j+q]=px[j+q]*(1-a)+o*a}}
+ });
+}
+function drawAcc(x,c,e){
+ const A=accOn(c);if(!A.length)return;
+ const col=c.gAC||GACCC[0],ink='#3B2418',[lx,ly,rx,ry]=e,u=Math.hypot(rx-lx,ry-ly);
+ x.save();x.translate((lx+rx)/2,(ly+ry)/2);x.rotate(Math.atan2(ry-ly,rx-lx));x.lineJoin=x.lineCap='round';
+ const L=w=>x.lineWidth=Math.max(1.5,w*u);
+ const star=(cx,cy,r,n,inr)=>{x.beginPath();for(let k=0;k<n*2;k++){const rr=k%2?r*inr:r,a=-Math.PI/2+k*Math.PI/n;x.lineTo(cx+rr*Math.cos(a),cy+rr*Math.sin(a))}x.closePath()};
+ const heart=(cx,cy,r)=>{x.beginPath();x.moveTo(cx,cy+r*.9);x.bezierCurveTo(cx-r*1.6,cy-r*.2,cx-r*.6,cy-r*1.3,cx,cy-r*.4);x.bezierCurveTo(cx+r*.6,cy-r*1.3,cx+r*1.6,cy-r*.2,cx,cy+r*.9);x.closePath()};
+ if(A.includes('blush')){x.fillStyle='rgba(255,105,140,.32)';[-1,1].forEach(s=>{x.beginPath();x.ellipse(s*.62*u,.56*u,.2*u,.1*u,0,0,7);x.fill();x.strokeStyle='rgba(230,70,110,.55)';L(.018);for(let k=-1;k<=1;k++){x.beginPath();x.moveTo(s*.62*u+k*.08*u-.03*u,.6*u);x.lineTo(s*.62*u+k*.08*u+.03*u,.52*u);x.stroke()}})}
+ if(A.includes('sardas')){x.fillStyle='rgba(150,80,45,.55)';[[-.7,.42],[-.6,.5],[-.5,.43],[-.64,.36],[-.42,.52],[.7,.42],[.6,.5],[.5,.43],[.64,.36],[.42,.52]].forEach(([a,b])=>{x.beginPath();x.arc(a*u,b*u,.018*u,0,7);x.fill()})}
+ if(A.includes('coracao')){heart(-.66*u,.5*u,.09*u);x.fillStyle=col;x.fill();x.strokeStyle=ink;L(.02);x.stroke()}
+ if(A.includes('curativo')){x.save();x.translate(.66*u,.6*u);x.rotate(-.5);x.fillStyle='#F7D2AE';x.strokeStyle=ink;L(.02);x.beginPath();x.roundRect?x.roundRect(-.18*u,-.065*u,.36*u,.13*u,.06*u):x.rect(-.18*u,-.065*u,.36*u,.13*u);x.fill();x.stroke();x.fillStyle='#FBE6D2';x.fillRect(-.06*u,-.06*u,.12*u,.12*u);x.fillStyle='#D9A27A';[[-.02,-.02],[.02,.02],[.02,-.02],[-.02,.02]].forEach(([a,b])=>{x.beginPath();x.arc(a*u,b*u,.008*u,0,7);x.fill()});x.restore()}
+ const glass=sq=>{x.strokeStyle=col==='#F5F5F5'?'#BFC4CF':col;L(.05);x.fillStyle='rgba(255,255,255,.10)';[-1,1].forEach(s=>{x.beginPath();if(sq){x.roundRect?x.roundRect(s*.5*u-.33*u,-.2*u,.66*u,.42*u,.1*u):x.rect(s*.5*u-.33*u,-.2*u,.66*u,.42*u)}else x.arc(s*.5*u,.02*u,.33*u,0,7);x.fill();x.stroke();x.beginPath();x.moveTo(s*(sq?.86:.86)*u,-.06*u);x.lineTo(s*1.05*u,-.12*u);x.stroke()});x.beginPath();x.moveTo(-.14*u,-.04*u);x.quadraticCurveTo(0,-.14*u,.14*u,-.04*u);x.stroke();x.strokeStyle='rgba(255,255,255,.7)';L(.025);[-1,1].forEach(s=>{x.beginPath();x.arc(s*.5*u,.02*u,.25*u,3.6,4.3);x.stroke()})};
+ if(A.includes('oculosR'))glass(0);else if(A.includes('oculosQ'))glass(1);
+ if(A.includes('flores')){for(let k=0;k<7;k++){const t=-1+k/3,fx=t*1.05*u,fy=(-1.25+.28*t*t)*u,r=.1*u;x.fillStyle=k%2?'#FFFFFF':col;x.strokeStyle=ink;L(.016);for(let p=0;p<5;p++){const a=p*Math.PI*2/5;x.beginPath();x.arc(fx+Math.cos(a)*r*.75,fy+Math.sin(a)*r*.75,r*.55,0,7);x.fill();x.stroke()}x.fillStyle='#FFD23F';x.beginPath();x.arc(fx,fy,r*.4,0,7);x.fill();x.stroke()}}
+ if(A.includes('laco')){x.save();x.translate(-.78*u,-1.05*u);x.rotate(-.35);x.fillStyle=col;x.strokeStyle=ink;L(.025);[-1,1].forEach(s=>{x.beginPath();x.moveTo(0,0);x.bezierCurveTo(s*.2*u,-.32*u,s*.48*u,-.22*u,s*.42*u,0);x.bezierCurveTo(s*.48*u,.22*u,s*.2*u,.3*u,0,0);x.fill();x.stroke();x.beginPath();x.moveTo(s*.04*u,.05*u);x.lineTo(s*.16*u,.36*u);x.lineTo(s*.24*u,.3*u);x.closePath();x.fill();x.stroke()});x.beginPath();x.ellipse(0,0,.08*u,.1*u,0,0,7);x.fill();x.stroke();x.restore()}
+ if(A.includes('estrela')){star(.8*u,-1*u,.18*u,5,.48);x.fillStyle=col==='#2B2D42'?'#FFD23F':col;x.fill();x.strokeStyle=ink;L(.025);x.stroke()}
+ if(A.includes('brilhos')){[[-1.55,-1.25,.16],[1.6,-.95,.12],[-1.6,.55,.1],[1.65,.75,.15]].forEach(([a,b,r],k)=>{star(a*u,b*u,r*u,4,.3);x.fillStyle=k%2?'#FFFFFF':col;x.fill();x.strokeStyle='rgba(59,36,24,.6)';L(.012);x.stroke()})}
+ x.restore();
+}
+function compose(c){
+ const k=compKey(c);if(compRun.has(k))return compRun.get(k);
+ const p=(async()=>{const u=curPic(c),i=PIMG.indexOf(u);
+  try{const im=await loadImg(u),cv=document.createElement('canvas');cv.width=cv.height=480;const x=cv.getContext('2d');x.drawImage(im,0,0,480,480);
+   if(c.gH||c.gE||c.gC){try{const d=x.getImageData(0,0,480,480);recolor(d.data,await maskOf(i),[c.gH,c.gC,c.gE]);x.putImageData(d,0,0)}catch(e){}}
+   if(i>=0)drawAcc(x,c,PEYE[i]);
+   const url=cv.toDataURL('image/png');compDone.set(k,url);return url}catch(e){return u}})();
+ compRun.set(k,p);return p;
+}
+function paintComp(){if(!gal())return;const k=compKey(S.char);document.querySelectorAll('img[data-comp]').forEach(im=>{if(compDone.has(k)){im.src=compDone.get(k);return}compose(S.char).then(url=>{if(im.dataset.comp===k)im.src=url})})}
+function swO(key,list){return`<div class="sw"><button class="orig" aria-pressed="${!S.char[key]}" aria-label="Cor original" data-act="cset" data-key="${key}" data-v="">↺</button>${list.map(c=>`<button style="background:${c}" aria-pressed="${S.char[key]===c}" aria-label="Cor ${c}" data-act="cset" data-key="${key}" data-v="${c}"></button>`).join('')}</div>`}
+function chipsG(key,list){const v=S.char[key]||[],gl=HASGL.includes(PIMG.indexOf(curPic(S.char)));return`<div class="chips">${list.filter(([val])=>!(gl&&val.startsWith('oculos'))).map(([val,l])=>`<button class="chip" aria-pressed="${v.includes(val)}" data-act="ctog" data-key="${key}" data-v="${val}">${esc(l)}</button>`).join('')}</div>`}
+function portrait(c){
+ if(!gal())return charSVG(c);
+ const k=compKey(c);return`<div class="pic" style="background:radial-gradient(circle at 50% 42%,${shade(c.fav,.55)},${c.fav} 70%,${shade(c.fav,-.3)})"><img src="${compDone.get(k)||curPic(c)}" data-comp="${esc(k)}" alt="Minha personagem"></div>`;
+}
+function chips(key,list,multi){const v=S.char[key];return`<div class="chips">${list.map(o=>{const val=Array.isArray(o)?o[0]:o,l=Array.isArray(o)?o[1]:o,on=multi?(v||[]).includes(val):v===val;return`<button class="chip" aria-pressed="${on}" data-act="${multi?'ctog':'cset'}" data-key="${key}" data-v="${esc(val)}">${esc(l)}</button>`}).join('')}</div>`}
+function sw(key,list){return`<div class="sw">${list.map(c=>`<button style="background:${c}" aria-pressed="${S.char[key]===c}" aria-label="Cor ${c}" data-act="cset" data-key="${key}" data-v="${c}"></button>`).join('')}</div>`}
+function custom(key,ph){const extras=(S.char[key]||[]).filter(x=>!OPT[key].includes(x));return`${extras.length?`<div class="chips" style="margin-top:8px">${extras.map(x=>`<button class="chip" aria-pressed="true" data-act="ctog" data-key="${key}" data-v="${esc(x)}">${esc(x)} ✕</button>`).join('')}</div>`:''}<div class="addRow"><input type="text" id="add-${key}" placeholder="${esc(ph)}" maxlength="40"><button class="ghost" data-act="add" data-key="${key}">Adicionar</button></div>`}
+function tabBody(){
+ const g=(t,c)=>`<div class="grp"><h3>${t}</h3>${c}</div>`;
+ const emoG=g('Emoções que mais me representam',`<p class="hint" style="margin:0 0 8px">${gal()?'Elas aparecem escritas na imagem final (até 6).':'Elas aparecem como luzes em volta da personagem (até 6).'}</p><div class="chips">${EMO.map(([e,c])=>`<button class="chip" aria-pressed="${S.char.emos.includes(e)}" data-act="ctog" data-key="emos" data-v="${e}"><span class="e" style="background:${c}"></span>${e}</button>`).join('')}</div>`);
+ const persG=g('Personalidade',chips('pers',OPT.pers,1)+custom('pers','Outro jeito de ser'))+g('Qualidades e habilidades especiais',chips('quals',OPT.quals,1)+custom('quals','Outra qualidade'));
+ if(gal()){const cp=curPic(S.char);
+  if(tab===0)return g('Escolha uma base para começar',`<p class="hint" style="margin:0 0 8px">Depois você muda cabelo, olhos, roupa e acessórios nas próximas abas.</p>`+`<div class="picGrid">${pics().map((u,i)=>`<button class="picOpt" aria-pressed="${u===cp}" aria-label="Personagem ${i+1}" data-act="cset" data-key="pic" data-v="${u}"><img src="${u}" alt=""></button>`).join('')}</div>`);
+  if(tab===1)return g('Cor do cabelo',swO('gH',GHAIR))+g('Cor dos olhos',swO('gE',GEYE));
+  if(tab===2)return g('Cor da roupa',swO('gC',COLS))+g('Acessórios e detalhes',`<p class="hint" style="margin:0 0 8px">Um enfeite de cabelo e um par de óculos por vez.</p>`+chipsG('gA',GACC))+g('Cor dos acessórios',sw('gAC',GACCC));
+  if(tab===3)return g('Minha cor favorita (fundo)',sw('fav',COLS))+emoG;
+  if(tab===4)return persG;
+ }else switch(tab){
+ case 0:return g('Tom de pele',sw('skin',SKIN))+g('Formato do rosto',chips('face',OPT.face))+g('Orelhas',chips('ears',OPT.ears))+g('Detalhes e make',chips('marks',OPT.marks,1));
+ case 1:return g('Cabelo',chips('hair',OPT.hair))+g('Cor do cabelo',sw('hairC',HAIRC))+g('Olhos',chips('eyes',OPT.eyes))+g('Cor dos olhos',sw('eyeC',EYEC));
+ case 2:return g('Roupa e estilo',chips('outfit',OPT.outfit))+g('Cor da roupa',sw('outfitC',COLS))+g('Minha cor favorita',sw('fav',COLS));
+ case 3:return g('Acessórios',chips('acc',OPT.acc,1));
+ case 4:return persG+emoG;
+ }
+ return g('Superpoder que eu gostaria de ter',chips('power',OPT.power))+g('Uma característica que quero desenvolver',chips('dev',OPT.dev.map(x=>[x,x]))+`<div class="addRow"><input type="text" id="devTxt" data-bind="dev" placeholder="Ou escreva com suas palavras" maxlength="50" value="${esc(OPT.dev.includes(S.char.dev)?'':S.char.dev)}"></div>`)+
+  `<div class="grp"><h3><label for="phr">Uma frase que representa quem eu sou</label></h3><input type="text" id="phr" data-bind="phrase" maxlength="90" placeholder="Ex.: Eu brilho do meu jeito." value="${esc(S.char.phrase)}"></div>`;
+}
+function maker(){
+ return`<section class="maker"><div class="preview" id="pv">${portrait(S.char)}</div>
+ <div class="card"><h2>Criando minha personagem</h2><p>Monte uma personagem que mostre quem você é por dentro e por fora. Escolha com calma e mude quantas vezes quiser.</p>
+  <div class="tabs" role="tablist">${tabsNow().map((t,i)=>`<button class="tab" role="tab" aria-selected="${tab===i}" data-act="tab" data-i="${i}">${t}</button>`).join('')}</div>
+ <div id="tb">${tabBody()}</div>
+ <div class="row nav">${tab>0?'<button class="ghost" data-act="tabPrev">Anterior</button>':''}<span class="sp"></span>${tab<tabsNow().length-1?'<button class="btn" data-act="tabNext">Próximo</button>':'<button class="btn" data-act="result">Ver minha personagem</button>'}</div></div></section>`;
+}
+function refreshMaker(){$('#pv').innerHTML=portrait(S.char);$('#tb').innerHTML=tabBody();paintComp()}
+
+/* ---------- resultado ---------- */
+function result(){
+ return`<section class="result"><div class="card"><h2>Minha personagem</h2>
+ <label class="q" for="nm">Nome da personagem</label><input type="text" id="nm" data-bind="name" maxlength="40" placeholder="Qual o nome da sua personagem?" value="${esc(S.name)}">
+ <label class="q" for="msg">Uma mensagem para mim mesma</label><textarea id="msg" data-bind="msg" maxlength="400" placeholder="O que você gostaria de lembrar sempre?">${esc(S.msg)}</textarea>
+ <div class="row nav"><button class="ghost" data-act="char">Mudar a personagem</button><span class="sp"></span><button class="btn" data-act="png">Gerar imagem PNG</button></div>
+ <p class="status" id="pngSt"></p>
+ <div class="row nav" style="margin-top:4px"><span class="sp"></span><button class="btn" data-act="end" style="background:#2B2D42;box-shadow:0 4px 0 #000">Ir para a reflexão final</button></div></div>
+ <div class="pngOut" id="pngOut"><div class="preview" style="position:static">${portrait(S.char)}</div></div></section>`;
+}
+function drawPreviewCard(){if(pngUrl){$('#pngOut').innerHTML=`<img src="${pngUrl}" alt="Imagem da personagem ${esc(S.name)}"><div class="row nav"><button class="btn" data-act="save">Baixar PNG</button></div><p class="status">No celular, se o botão não funcionar, toque e segure na imagem e escolha "Salvar imagem".</p>`}}
+function resetPng(){if(pngUrl)URL.revokeObjectURL(pngUrl);pngUrl=null;pngBlob=null}
+function wrap(ctx,t,maxW){const out=[];for(const para of String(t).split('\n')){let line='';for(const w of para.split(/\s+/)){const tt=line?line+' '+w:w;if(ctx.measureText(tt).width>maxW&&line){out.push(line);line=w}else line=tt}out.push(line)}return out}
+async function makePng(){
+ const st=$('#pngSt');st.textContent='Desenhando a imagem…';
+ try{await Promise.all(['800 64px Outfit','700 34px Nunito','italic 600 38px Nunito'].map(f=>document.fonts.load(f)))}catch(e){}
+ const W=1080,c=S.char,img=new Image();
+ const svgImg=async t=>{const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(t);await im.decode();return im};
+ let ovImg=null,picImg=null;
+ if(gal()){picImg=new Image();picImg.src=await compose(c);await picImg.decode()}
+ else{img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(charSVG(c,1080,1296));await img.decode()}
+ const cv=document.createElement('canvas'),ctx=cv.getContext('2d'),pad=80,mw=W-pad*2;
+ const blocks=[];
+ const add=(font,color,text,gap,lh)=>{if(text)blocks.push({font,color,text,gap,lh})};
+ add('800 72px Outfit, sans-serif','#1E1B3A',S.name||'Minha personagem',40,78);
+ add('italic 600 40px Nunito, sans-serif','#4A4570',c.phrase?'"'+c.phrase+'"':'',14,52);
+ const L=[['Superpoder',lab('power',c.power)],['Personalidade',c.pers.join(', ')],['Qualidades',c.quals.join(', ')],['Emoções',c.emos.join(', ')],['Quero desenvolver',c.dev]];
+ L.forEach(([k,v])=>add('700 32px Nunito, sans-serif','#1E1B3A',v?k+': '+v:'',14,44));
+ add('600 34px Nunito, sans-serif','#1E1B3A',S.msg?'Mensagem para mim: '+S.msg:'',28,48);
+ let H=1296+60;
+ blocks.forEach(b=>{ctx.font=b.font;b.lines=wrap(ctx,b.text,mw);H+=b.gap+b.lines.length*b.lh});
+ H+=70;cv.width=W;cv.height=H;
+ ctx.fillStyle=shade(c.fav,.72);ctx.fillRect(0,0,W,H);
+ if(picImg){const g=ctx.createRadialGradient(540,560,60,540,560,900);g.addColorStop(0,shade(c.fav,.55));g.addColorStop(.7,c.fav);g.addColorStop(1,shade(c.fav,-.3));ctx.fillStyle=g;ctx.fillRect(0,0,1080,1296);
+  const r=Math.max(1080/picImg.naturalWidth,1296/picImg.naturalHeight),dw=picImg.naturalWidth*r,dh=picImg.naturalHeight*r;ctx.drawImage(picImg,(1080-dw)/2,(1296-dh)/2,dw,dh)}
+ else ctx.drawImage(img,0,0,1080,1296);
+ ctx.fillStyle='#FFFFFF';ctx.beginPath();if(ctx.roundRect)ctx.roundRect(40,1236,W-80,H-1236-40,40);else ctx.rect(40,1236,W-80,H-1236-40);ctx.fill();
+ let y=1296;ctx.textBaseline='alphabetic';
+ blocks.forEach(b=>{ctx.font=b.font;ctx.fillStyle=b.color;y+=b.gap;b.lines.forEach(l=>{y+=b.lh;ctx.fillText(l,pad,y-12)})});
+ ctx.font='600 24px Nunito, sans-serif';ctx.fillStyle='#8A86A8';ctx.fillText('Arquipélago de Lumi',pad,H-62);
+ pngBlob=await new Promise(r=>cv.toBlob(r,'image/png'));
+ if(pngUrl)URL.revokeObjectURL(pngUrl);
+ pngUrl=URL.createObjectURL(pngBlob);
+ st.textContent='Imagem pronta.';drawPreviewCard();
+}
+async function savePng(){
+ const st=$('#pngSt');
+ try{await saveFile((S.name||'minha-personagem').replace(/[^\p{L}\p{N} _-]/gu,'').trim().replace(/\s+/g,'-')+'.png',pngBlob);st.textContent='Imagem salva.'}
+ catch(e){st.textContent=e&&e.code==='declined'?'Download cancelado.':'Não foi possível baixar aqui. Toque e segure na imagem para salvar.'}
+}
+
+/* ---------- encerramento ---------- */
+function end(){
+ return`<section style="display:grid;gap:22px"><div class="endBand"><div><h2 style="color:#fff">Para terminar a viagem</h2>
+ <p class="endQ">Se você pudesse enxergar a si mesma pelos olhos de alguém que gosta muito de você, quais características suas conseguiria perceber?</p>
+ <label class="sr" for="rf">Sua resposta</label><textarea id="rf" data-bind="refl" placeholder="Pode escrever aqui, ou só pensar e conversar.">${esc(S.refl)}</textarea></div>
+ <div><svg viewBox="0 0 200 200" width="100%" style="max-width:260px;display:block;margin:auto" aria-hidden="true"><circle cx="100" cy="100" r="90" fill="#FFF4C2" opacity=".25"/><path d="M100 30l20 42 46 5-35 31 10 46-41-24-41 24 10-46-35-31 46-5z" fill="#FFC93C" stroke="#B7791F" stroke-width="5" stroke-linejoin="round"/><circle cx="86" cy="100" r="6" fill="#3B2B10"/><circle cx="114" cy="100" r="6" fill="#3B2B10"/><path d="M88 118q12 10 24 0" stroke="#3B2B10" stroke-width="5" fill="none" stroke-linecap="round"/></svg></div></div>
+ <div class="card send"><h2>Enviar para a Anna</h2><p>Quando terminar, envie suas respostas para a Anna. Copie e cole no WhatsApp (ou e-mail), ou baixe o arquivo e envie. Ela vai ler com carinho e conversar com você na próxima sessão.</p>
+ <div class="row"><button class="btn" data-act="sendCopy">Copiar minhas respostas</button><button class="ghost" data-act="sendTxt">Baixar arquivo (.txt)</button></div>
+ <p class="status" id="sendSt"></p><textarea id="sendBox" readonly hidden aria-label="Suas respostas para copiar"></textarea>
+ <div class="row"><button class="ghost" data-act="home">Voltar ao mapa</button><span class="sp"></span><button class="ghost" data-act="reset">Apagar minhas respostas deste aparelho</button><button class="btn psyOnly" data-act="psy">Abrir área do psicólogo</button></div></div></section>`;
+}
+
+/* ---------- área do psicólogo ---------- */
+function adhdBox(i){
+ const I=ISL[i],freq=I.qs.map((q,k)=>[q,A(i,k)]).filter(([q,v])=>q.x&&v>=2);
+ const ctx=(A(i,7)||[]).map(x=>I.qs[7].o[x][0]);
+ const imp=A(i,6);
+ return`<div class="box"><b>Leitura descritiva, sem pontuação.</b> Itens relatados como frequentes: ${freq.length?freq.map(([q,v])=>`${esc(q.k)} (${FREQ[v].toLowerCase()})`).join('; '):'nenhum'}. Impacto relatado: ${imp==null?'não respondido':esc(I.qs[6].o[imp][0].toLowerCase())}. Contextos: ${ctx.length?esc(ctx.join(', ').toLowerCase()):'não respondido'}. <br>Autorrelato em formato lúdico não permite conclusão diagnóstica. Critérios clínicos exigem início, persistência, prejuízo em mais de um contexto, informantes múltiplos e exclusão de outras explicações.</div>`;
+}
+function report(){
+ return ISL.map((I,i)=>{
+  const a=I.qs.map((q,k)=>{const v=A(i,k),notes=v==null?[]:(Array.isArray(v)?v:[v]).map(x=>q.o[x][1]).filter(Boolean);return`<li><span>${esc(q.k)}:</span> <span class="a">${esc(ansText(I,q,v))}</span>${notes.map(n=>`<span class="n">${esc(n)}</span>`).join('')}</li>`}).join('');
+  const op=(S.open[I.id]||[]).map((t,k)=>t?`<li>${esc(I.open[k])}<br><span class="a">${esc(t)}</span></li>`:'').join('');
+  const flag=I.id==='regulacao'&&(A(i,2)||[]).includes(7)?`<div class="box"><b>Atenção:</b> a paciente marcou "Faço algo que me machuca". Investigar ainda nesta sessão e avaliar risco.</div>`:'';
+  return`<h3><i style="background:${I.c}"></i>${esc(I.dim)} · ${esc(I.name)}</h3>${flag}<ul>${a}</ul>${op?`<p><b>Perguntas abertas</b></p><ul>${op}</ul>`:'<p class="note">Perguntas abertas: sem registro escrito.</p>'}${I.adhd?adhdBox(i):''}
+  <p><b>Para explorar na sessão</b></p><ul>${I.obs.map(o=>`<li>${esc(o)}</li>`).join('')}</ul>
+  <label class="q" for="ps${i}">Minhas anotações</label><textarea id="ps${i}" data-bind="psy" data-k="${I.id}">${esc(S.psy[I.id]||'')}</textarea>`;
+ }).join('')+charReport();
+}
+function charReport(){
+ return`<h3><i style="background:#FF4F8B"></i>Reflexão final</h3><ul><li><span class="a">${esc(S.refl||'-')}</span></li></ul>`;
+}
+function reportText(){
+ const L=['ARQUIPÉLAGO DE LUMI · Resumo da sessão','Recurso lúdico, sem valor diagnóstico e sem pontuação.',''];
+ ISL.forEach((I,i)=>{L.push('== '+I.dim+' ('+I.name+') ==');I.qs.forEach((q,k)=>{const v=A(i,k);L.push('- '+q.k+': '+ansText(I,q,v));(v==null?[]:Array.isArray(v)?v:[v]).forEach(x=>{if(q.o[x][1])L.push('    obs.: '+q.o[x][1])})});
+  (S.open[I.id]||[]).forEach((t,k)=>{if(t)L.push('- '+I.open[k]+'\n    '+t)});if(S.psy[I.id])L.push('Anotações: '+S.psy[I.id]);L.push('')});
+ L.push('== Reflexão final ==',S.refl||'-');
+ return L.join('\n');
+}
+function openPsy(){$('#rep').innerHTML=report();$('#repStatus').textContent='';$('#drawer').classList.add('open');document.body.style.overflow='hidden';$('#drawer .panel').focus?.()}
+function closePsy(){$('#drawer').classList.remove('open');document.body.style.overflow='';resetArm=false;$('#resetBtn').textContent='Recomeçar sessão'}
+
+/* ---------- eventos ---------- */
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-act]');if(!b)return;
+ const act=b.dataset.act,I=cur.s==='isl'?ISL[cur.i]:null;
+ if(act==='home')return go({s:'home'});
+ if(act==='sail')return sail(+b.dataset.i);
+ if(act==='isl'){closePsy();return go({s:'isl',i:+b.dataset.i,step:0})}
+ if(act==='pick'){const q=I.qs[cur.step],k=+b.dataset.k;if(q.type==='multi'){let v=(A(cur.i,cur.step)||[]).slice();v=v.includes(k)?v.filter(x=>x!==k):[...v,k];setA(cur.i,cur.step,v)}else setA(cur.i,cur.step,k);return render()}
+ if(act==='next'||act==='skip'){cur.step++;if(cur.step===I.qs.length+1)S.done[I.id]=1;return go(cur)}
+ if(act==='back'){if(cur.step===0)return go({s:'home'});cur.step--;return go(cur)}
+ if(act==='nextIsl')return go({s:'isl',i:cur.i+1,step:0});
+ if(act==='char'||act==='result')return go({s:'end'});
+ if(act==='end')return go({s:'end'});
+ if(act==='tab'){tab=+b.dataset.i;return render()}
+ if(act==='tabNext'){tab++;return go(cur)}
+ if(act==='tabPrev'){tab--;return go(cur)}
+ if(act==='cset'){S.char[b.dataset.key]=b.dataset.v;if(b.dataset.key==='dev'){const t=$('#devTxt');if(t)t.value=''}return refreshMaker()}
+ if(act==='ctog'){const k=b.dataset.key,v=b.dataset.v;let a=S.char[k]||[];if(k==='gA'&&!a.includes(v)){const gr=GEXC.find(g=>g.includes(v));if(gr)a=a.filter(x=>!gr.includes(x))}a=a.includes(v)?a.filter(x=>x!==v):(k==='emos'&&a.length>=6?a:[...a,v]);S.char[k]=a;return refreshMaker()}
+ if(act==='add'){const k=b.dataset.key,inp=$('#add-'+k),v=inp.value.trim();if(v&&!S.char[k].includes(v))S.char[k]=[...S.char[k],v];refreshMaker();return $('#add-'+k)?.focus()}
+ if(act==='png'){try{await makePng()}catch(err){$('#pngSt').textContent='Não consegui gerar a imagem neste navegador.'}return}
+ if(act==='save')return savePng();
+ if(act==='psy')return openPsy();
+ if(act==='psyClose')return closePsy();
+ if(act==='copy'){const t=reportText();try{await navigator.clipboard.writeText(t);$('#repStatus').textContent='Resumo copiado.'}catch(err){$('#repStatus').textContent='Não foi possível copiar automaticamente. Use o botão de baixar ou selecione o texto.'}return}
+ if(act==='sendCopy'){const t=patientText(),st=$('#sendSt');try{await navigator.clipboard.writeText(t);st.textContent='Copiado! Agora é só colar na conversa com a Anna.'}catch(err){const bx=$('#sendBox');bx.hidden=false;bx.value=t;bx.focus();bx.select();st.textContent='Selecione o texto abaixo e copie.'}return}
+ if(act==='sendTxt'){try{await saveFile('minhas-respostas-lumi.txt',patientText());$('#sendSt').textContent='Arquivo baixado. Envie para a Anna.'}catch(err){$('#sendSt').textContent='Não foi possível baixar aqui. Use o botão de copiar.'}return}
+ if(act==='sendPng'){const st=$('#sendSt');try{if(!pngBlob){st.textContent='Desenhando…';await makePng()}await saveFile((S.name||'minha-personagem').replace(/[^\p{L}\p{N} _-]/gu,'').trim().replace(/\s+/g,'-')+'.png',pngBlob);st.textContent='Imagem baixada.'}catch(err){st.textContent='Não foi possível baixar aqui. Volte para a personagem e toque e segure na imagem.'}return}
+ if(act==='import'){const m=($('#impTxt').value||'').match(/LUMI1:([A-Za-z0-9+\/=]+)/);try{const o=JSON.parse(b64d(m[1]));const f=fresh();S={...f,...o,char:{...f.char,...o.char},psy:S.psy};persist();$('#rep').innerHTML=report();$('#repStatus').textContent='Respostas importadas.';render()}catch(err){$('#repStatus').textContent='Não encontrei o código LUMI1 completo no texto colado.'}return}
+ if(act==='txt'){try{await saveFile('resumo-sessao-lumi.txt',reportText());$('#repStatus').textContent='Arquivo salvo.'}catch(err){$('#repStatus').textContent=err&&err.code==='declined'?'Download cancelado.':'Não foi possível baixar aqui.'}return}
+ if(act==='reset'){if(!resetArm){resetArm=true;b.textContent='Tocar de novo para apagar tudo';return}S=fresh();tab=0;persist();closePsy();return go({s:'home'})}
+});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&$('#drawer').classList.contains('open'))closePsy();
+ if((e.key==='Enter'||e.key===' ')&&e.target.matches('g.isl')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}
+});
+let pt;
+document.addEventListener('input',e=>{
+ const t=e.target,bd=t.dataset.bind;if(!bd)return;clearTimeout(pt);pt=setTimeout(persist,400);
+ if(bd==='open'){const id=ISL[cur.i].id;(S.open[id]??=[])[+t.dataset.k]=t.value}
+ else if(bd==='psy')S.psy[t.dataset.k]=t.value;
+ else if(bd==='dev'){S.char.dev=t.value.trim();$('#pv').innerHTML=portrait(S.char);document.querySelectorAll('[data-key=dev]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===S.char.dev))}
+ else if(bd==='phrase')S.char.phrase=t.value;
+ else if(bd==='name'||bd==='msg'){S[bd]=t.value;if(pngUrl){resetPng();$('#pngOut').innerHTML=`<div class="preview" style="position:static">${portrait(S.char)}</div>`;$('#pngSt').textContent='Texto mudou: gere a imagem de novo.'}}
+ else if(bd==='refl')S.refl=t.value;
+});
+addEventListener('hashchange',()=>{setMode();render()});
+Promise.all([...Object.values(GIMG)].map(u=>new Promise(r=>{const im=new Image();im.onload=()=>{imgOk[u]=1;r()};im.onerror=()=>r();im.src=u}))).then(()=>{if(Object.keys(imgOk).length){if(gal()&&tab>3)tab=0;render()}});
+render();
+}
+</script>
+</body>
+</html>
