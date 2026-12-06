@@ -129,6 +129,7 @@ label.q{display:block;font-weight:700;margin:16px 0 6px}
 .sw{display:flex;gap:8px;flex-wrap:wrap}
 .sw button{width:44px;height:44px;border-radius:50%;border:3px solid var(--card);box-shadow:0 0 0 2px var(--line);padding:0}
 .sw button[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
+a.ghost{text-decoration:none;color:var(--ink);display:inline-flex;align-items:center;justify-content:center}
 a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
 .sw .orig{background:var(--soft);color:var(--ink);font-size:20px;font-weight:800}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
@@ -774,7 +775,7 @@ async function savePng(){
 
 
 /* ---------- envio lacrado (criptografia no aparelho; só a chave privada da Anna abre) ---------- */
-const WA_NUM='5511913397538',PRIV_KEY='lumi-chave-privada';
+const W3F_KEY='',WA_NUM='5511913397538',PRIV_KEY='lumi-chave-privada';
 let annaPub=null,sealed='';
 const u8b64=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
 const b64u8=t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');return Uint8Array.from(atob(t+'==='.slice((t.length+3)%4)),c=>c.charCodeAt(0))};
@@ -797,7 +798,7 @@ async function unseal(code,priv){
 const sealMsg=c=>'Olá, Anna! Aqui estão minhas respostas do Arquipélago de Lumi. Elas vão lacradas: só você consegue abrir.\n\n'+c;
 async function updateSeal(){
  if(!annaPub||cur.s!=='end')return;
- try{sealed=await seal({ans:S.ans,open:S.open,done:S.done,refl:S.refl});const a=$('#waLink');if(a){a.href='https://wa.me/'+WA_NUM+'?text='+encodeURIComponent(sealMsg(sealed));a.removeAttribute('aria-disabled')}}catch(e){sealed=''}
+ try{sealed=await seal({ans:S.ans,open:S.open,done:S.done,refl:S.refl,pac:S.pac||''});const a=$('#waLink');if(a){a.href='https://wa.me/'+WA_NUM+'?text='+encodeURIComponent(sealMsg(sealed));a.removeAttribute('aria-disabled')}}catch(e){sealed=''}
 }
 async function privKey(){const j=localStorage.getItem(PRIV_KEY);return j?crypto.subtle.importKey('jwk',JSON.parse(j),RSA,false,['unwrapKey']):null}
 async function makeKeys(){
@@ -814,8 +815,10 @@ function end(){
  <p class="endQ">Se você pudesse enxergar a si mesma pelos olhos de alguém que gosta muito de você, quais características suas conseguiria perceber?</p>
  <label class="sr" for="rf">Sua resposta</label><textarea id="rf" data-bind="refl" placeholder="Pode escrever aqui, ou só pensar e conversar.">${esc(S.refl)}</textarea></div>
  <div><svg viewBox="0 0 200 200" width="100%" style="max-width:260px;display:block;margin:auto" aria-hidden="true"><circle cx="100" cy="100" r="90" fill="#FFF4C2" opacity=".25"/><path d="M100 30l20 42 46 5-35 31 10 46-41-24-41 24 10-46-35-31 46-5z" fill="#FFC93C" stroke="#B7791F" stroke-width="5" stroke-linejoin="round"/><circle cx="86" cy="100" r="6" fill="#3B2B10"/><circle cx="114" cy="100" r="6" fill="#3B2B10"/><path d="M88 118q12 10 24 0" stroke="#3B2B10" stroke-width="5" fill="none" stroke-linecap="round"/></svg></div></div>
-${annaPub?` <div class="card send"><h2>Enviar para a Anna</h2><p>Suas respostas vão <b>lacradas</b>: no WhatsApp aparece só um código embaralhado, e só a Anna consegue abrir. Ninguém que veja a conversa consegue ler o que você escreveu.</p>
- <div class="row"><a class="btn" id="waLink" href="#" target="_blank" rel="noopener" aria-disabled="true">Enviar lacrado pelo WhatsApp</a><button class="ghost" data-act="sendSealCopy">Copiar código lacrado</button><button class="ghost" data-act="sendSealTxt">Baixar arquivo lacrado</button></div>
+${annaPub?` <div class="card send"><h2>Enviar para a Anna</h2><p>Suas respostas vão <b>lacradas</b>: viajam como um código embaralhado e só a Anna consegue abrir. Ninguém no caminho consegue ler o que você escreveu.</p>
+ <label class="q" for="pac">Seu nome ou apelido (para a Anna saber que é você)</label><input type="text" id="pac" data-bind="pac" maxlength="60" value="${esc(S.pac||'')}" autocomplete="off">
+ ${W3F_KEY?`<div class="row"><button class="btn" data-act="sendMail">Enviar para a Anna</button></div><p class="hint" style="margin-top:6px">Ou, se preferir:</p>`:''}
+ <div class="row"><a class="${W3F_KEY?'ghost':'btn'}" id="waLink" href="#" target="_blank" rel="noopener" aria-disabled="true">Enviar lacrado pelo WhatsApp</a><button class="ghost" data-act="sendSealCopy">Copiar código lacrado</button><button class="ghost" data-act="sendSealTxt">Baixar arquivo lacrado</button></div>
  `:` <div class="card send"><h2>Enviar para a Anna</h2><p>Quando terminar, envie suas respostas para a Anna. Copie e cole no WhatsApp (ou e-mail), ou baixe o arquivo e envie. Ela vai ler com carinho e conversar com você na próxima sessão.</p>
  <div class="row"><button class="btn" data-act="sendCopy">Copiar minhas respostas</button><button class="ghost" data-act="sendTxt">Baixar arquivo (.txt)</button></div>
  `}<p class="status" id="sendSt"></p><textarea id="sendBox" readonly hidden aria-label="Suas respostas para copiar"></textarea>
@@ -830,7 +833,7 @@ function adhdBox(i){
  return`<div class="box"><b>Leitura descritiva, sem pontuação.</b> Itens relatados como frequentes: ${freq.length?freq.map(([q,v])=>`${esc(q.k)} (${FREQ[v].toLowerCase()})`).join('; '):'nenhum'}. Impacto relatado: ${imp==null?'não respondido':esc(I.qs[6].o[imp][0].toLowerCase())}. Contextos: ${ctx.length?esc(ctx.join(', ').toLowerCase()):'não respondido'}. <br>Autorrelato em formato lúdico não permite conclusão diagnóstica. Critérios clínicos exigem início, persistência, prejuízo em mais de um contexto, informantes múltiplos e exclusão de outras explicações.</div>`;
 }
 function report(){
- return ISL.map((I,i)=>{
+ return (S.pac?`<p class="psyNote" style="border-style:solid"><b>Paciente:</b> ${esc(S.pac)}</p>`:'')+ISL.map((I,i)=>{
   const a=I.qs.map((q,k)=>{const v=A(i,k),notes=v==null?[]:(Array.isArray(v)?v:[v]).map(x=>q.o[x][1]).filter(Boolean);return`<li><span>${esc(q.k)}:</span> <span class="a">${esc(ansText(I,q,v))}</span>${notes.map(n=>`<span class="n">${esc(n)}</span>`).join('')}</li>`}).join('');
   const op=(S.open[I.id]||[]).map((t,k)=>t?`<li>${esc(I.open[k])}<br><span class="a">${esc(t)}</span></li>`:'').join('');
   const flag=I.id==='regulacao'&&(A(i,2)||[]).includes(7)?`<div class="box"><b>Atenção:</b> a paciente marcou "Faço algo que me machuca". Investigar ainda nesta sessão e avaliar risco.</div>`:'';
@@ -843,7 +846,7 @@ function charReport(){
  return`<h3><i style="background:#FF4F8B"></i>Reflexão final</h3><ul><li><span class="a">${esc(S.refl||'-')}</span></li></ul>`;
 }
 function reportText(){
- const L=['ARQUIPÉLAGO DE LUMI · Resumo da sessão','Recurso lúdico, sem valor diagnóstico e sem pontuação.',''];
+ const L=['ARQUIPÉLAGO DE LUMI · Resumo da sessão','Recurso lúdico, sem valor diagnóstico e sem pontuação.',...(S.pac?['Paciente: '+S.pac]:[]),''];
  ISL.forEach((I,i)=>{L.push('== '+I.dim+' ('+I.name+') ==');I.qs.forEach((q,k)=>{const v=A(i,k);L.push('- '+q.k+': '+ansText(I,q,v));(v==null?[]:Array.isArray(v)?v:[v]).forEach(x=>{if(q.o[x][1])L.push('    obs.: '+q.o[x][1])})});
   (S.open[I.id]||[]).forEach((t,k)=>{if(t)L.push('- '+I.open[k]+'\n    '+t)});if(S.psy[I.id])L.push('Anotações: '+S.psy[I.id]);L.push('')});
  L.push('== Reflexão final ==',S.refl||'-');
@@ -877,6 +880,7 @@ document.addEventListener('click',async e=>{
  if(act==='psyClose')return closePsy();
  if(act==='copy'){const t=reportText();try{await navigator.clipboard.writeText(t);$('#repStatus').textContent='Resumo copiado.'}catch(err){$('#repStatus').textContent='Não foi possível copiar automaticamente. Use o botão de baixar ou selecione o texto.'}return}
  if(act==='sendCopy'){const t=patientText(),st=$('#sendSt');try{await navigator.clipboard.writeText(t);st.textContent='Copiado! Agora é só colar na conversa com a Anna.'}catch(err){const bx=$('#sendBox');bx.hidden=false;bx.value=t;bx.focus();bx.select();st.textContent='Selecione o texto abaixo e copie.'}return}
+ if(act==='sendMail'){const st=$('#sendSt');b.disabled=true;st.textContent='Enviando…';try{if(!sealed)await updateSeal();if(!sealed)throw 0;const r=await fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({access_key:W3F_KEY,subject:'Respostas lacradas · Arquipélago de Lumi',from_name:'Quiz Arquipélago de Lumi',message:sealMsg(sealed),botcheck:''})});const j=await r.json();if(!j.success)throw 0;st.textContent='Enviado! A Anna recebeu suas respostas lacradas. Obrigada por compartilhar.'}catch(e){st.textContent='Não consegui enviar agora. Tente de novo ou use o WhatsApp.'}b.disabled=false;return}
  if(act==='sendSealCopy'||act==='sendSealTxt'){const st=$('#sendSt');try{if(!sealed)await updateSeal();if(!sealed)throw 0;if(act==='sendSealTxt'){await saveFile('respostas-lacradas-lumi.txt',sealMsg(sealed));st.textContent='Arquivo baixado. Envie para a Anna.'}else{try{await navigator.clipboard.writeText(sealMsg(sealed));st.textContent='Copiado! Agora é só colar na conversa com a Anna.'}catch(e){const bx=$('#sendBox');bx.hidden=false;bx.value=sealMsg(sealed);bx.select();st.textContent='Selecione o texto abaixo e copie.'}}}catch(e){st.textContent='Não consegui lacrar aqui. Tente de novo.'}return}
  if(act==='keyGen'){const st=$('#keySt');st.textContent='Gerando a chave…';try{const {priv,pub}=await makeKeys();await saveFile('chave-privada-anna-NAO-COMPARTILHE.json',JSON.stringify(priv));await saveFile('chave-anna.json',JSON.stringify(pub));$('#keyBox').innerHTML=keyBox();$('#keySt').textContent='Pronto. Envie o arquivo chave-anna.json para colocar no site. O outro arquivo é o backup: guarde e não envie para ninguém.'}catch(e){st.textContent='Não foi possível gerar a chave neste navegador.'}return}
  if(act==='keyPub'||act==='keyBak'){try{const priv=JSON.parse(localStorage.getItem(PRIV_KEY));if(act==='keyBak')await saveFile('chave-privada-anna-NAO-COMPARTILHE.json',JSON.stringify(priv));else{const {kty,n,e}=priv;await saveFile('chave-anna.json',JSON.stringify({kty,n,e,alg:'RSA-OAEP-256',ext:true,key_ops:['wrapKey']}))}}catch(e){$('#keySt').textContent='Não foi possível baixar.'}return}
@@ -899,6 +903,7 @@ document.addEventListener('input',e=>{
  else if(bd==='phrase')S.char.phrase=t.value;
  else if(bd==='name'||bd==='msg'){S[bd]=t.value;if(pngUrl){resetPng();$('#pngOut').innerHTML=`<div class="preview" style="position:static">${portrait(S.char)}</div>`;$('#pngSt').textContent='Texto mudou: gere a imagem de novo.'}}
  else if(bd==='refl')S.refl=t.value;
+ else if(bd==='pac')S.pac=t.value;
 });
 addEventListener('hashchange',()=>{setMode();render()});
 loadPub();
