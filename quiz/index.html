@@ -129,6 +129,7 @@ label.q{display:block;font-weight:700;margin:16px 0 6px}
 .sw{display:flex;gap:8px;flex-wrap:wrap}
 .sw button{width:44px;height:44px;border-radius:50%;border:3px solid var(--card);box-shadow:0 0 0 2px var(--line);padding:0}
 .sw button[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
+a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
 .sw .orig{background:var(--soft);color:var(--ink);font-size:20px;font-weight:800}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
 .chip{border:2px solid var(--line);background:var(--soft);border-radius:999px;padding:8px 14px;min-height:44px;font-weight:700;font-size:15px}
@@ -178,7 +179,8 @@ label.q{display:block;font-weight:700;margin:16px 0 6px}
   <div class="panel">
     <div class="row"><h2 id="repTitle">Área do psicólogo</h2><span class="sp"></span><button class="ghost" data-act="psyClose">Fechar</button></div>
     <p class="psyNote"><b>Uso clínico.</b> Este quiz é um recurso lúdico para abrir conversa. Não é instrumento diagnóstico, não tem validação psicométrica e não gera pontuação. As anotações abaixo são hipóteses para explorar em sessão, nunca conclusões. As respostas ficam salvas só neste navegador; nada é enviado pela internet.</p>
-    <div class="psyNote" style="border-style:solid;margin-top:10px"><b>Importar respostas da paciente.</b> Cole aqui a mensagem ou o conteúdo do arquivo que ela enviou (precisa conter a linha que começa com LUMI1:).<textarea id="impTxt" style="margin:8px 0;min-height:90px" placeholder="Cole aqui a mensagem da paciente"></textarea><button class="btn" data-act="import">Importar e ver o resumo</button></div>
+    <div class="psyNote" style="border-style:solid;margin-top:10px" id="keyBox"></div><p class="status" id="keySt"></p>
+    <div class="psyNote" style="border-style:solid;margin-top:10px"><b>Importar respostas da paciente.</b> Cole aqui a mensagem ou o conteúdo do arquivo que ela enviou (linha que começa com LUMI2: ou LUMI1:).<textarea id="impTxt" style="margin:8px 0;min-height:90px" placeholder="Cole aqui a mensagem da paciente"></textarea><button class="btn" data-act="import">Importar e ver o resumo</button></div>
     <div class="row" style="margin:12px 0">
       <button class="btn" data-act="copy">Copiar resumo</button>
       <button class="ghost" data-act="txt" id="txtBtn">Baixar .txt</button>
@@ -522,6 +524,7 @@ function render(){
  app.innerHTML=`<div class="pop">${f()}</div>`;
  if(cur.s==='result')drawPreviewCard();
  paintComp();
+ if(cur.s==='end')updateSeal();
 }
 function dots(){
  $('#dots').innerHTML=ISL.map((I,i)=>`<button class="dot ${S.done[I.id]?'done':''} ${cur.s==='isl'&&cur.i===i?'now':''}" style="--c:${I.c}" data-act="isl" data-i="${i}" aria-label="${esc(I.name)}${S.done[I.id]?' (concluída)':''}">${emb(I.e)}</button>`).join('')+
@@ -769,15 +772,53 @@ async function savePng(){
  catch(e){st.textContent=e&&e.code==='declined'?'Download cancelado.':'Não foi possível baixar aqui. Toque e segure na imagem para salvar.'}
 }
 
+
+/* ---------- envio lacrado (criptografia no aparelho; só a chave privada da Anna abre) ---------- */
+const WA_NUM='5511913397538',PRIV_KEY='lumi-chave-privada';
+let annaPub=null,sealed='';
+const u8b64=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const b64u8=t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');return Uint8Array.from(atob(t+'==='.slice((t.length+3)%4)),c=>c.charCodeAt(0))};
+async function zip(u,dir){if(!window.CompressionStream)return null;const cs=dir?new CompressionStream('deflate-raw'):new DecompressionStream('deflate-raw');return new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(cs)).arrayBuffer())}
+const RSA={name:'RSA-OAEP',hash:'SHA-256'};
+async function loadPub(){try{const r=await fetch('chave-anna.json',{cache:'no-store'});if(!r.ok)return;annaPub=await crypto.subtle.importKey('jwk',await r.json(),RSA,false,['wrapKey']);if(cur.s==='end')render()}catch(e){annaPub=null}}
+async function seal(obj){
+ const raw=new TextEncoder().encode(JSON.stringify(obj)),z=await zip(raw,1),body=z||raw;
+ const k=await crypto.subtle.generateKey({name:'AES-GCM',length:256},true,['encrypt']),iv=crypto.getRandomValues(new Uint8Array(12));
+ const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,body)),wk=new Uint8Array(await crypto.subtle.wrapKey('raw',k,annaPub,RSA));
+ const out=new Uint8Array(1+2+wk.length+12+ct.length);out[0]=z?1:2;out[1]=wk.length>>8;out[2]=wk.length&255;out.set(wk,3);out.set(iv,3+wk.length);out.set(ct,15+wk.length);
+ return'LUMI2:'+u8b64(out);
+}
+async function unseal(code,priv){
+ const b=b64u8(code),n=b[1]<<8|b[2],wk=b.subarray(3,3+n),iv=b.subarray(3+n,15+n),ct=b.subarray(15+n);
+ const k=await crypto.subtle.unwrapKey('raw',wk,priv,RSA,{name:'AES-GCM'},false,['decrypt']);
+ let pt=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv},k,ct));if(b[0]===1)pt=await zip(pt,0);
+ return JSON.parse(new TextDecoder().decode(pt));
+}
+const sealMsg=c=>'Olá, Anna! Aqui estão minhas respostas do Arquipélago de Lumi. Elas vão lacradas: só você consegue abrir.\n\n'+c;
+async function updateSeal(){
+ if(!annaPub||cur.s!=='end')return;
+ try{sealed=await seal({ans:S.ans,open:S.open,done:S.done,refl:S.refl});const a=$('#waLink');if(a){a.href='https://wa.me/'+WA_NUM+'?text='+encodeURIComponent(sealMsg(sealed));a.removeAttribute('aria-disabled')}}catch(e){sealed=''}
+}
+async function privKey(){const j=localStorage.getItem(PRIV_KEY);return j?crypto.subtle.importKey('jwk',JSON.parse(j),RSA,false,['unwrapKey']):null}
+async function makeKeys(){
+ const kp=await crypto.subtle.generateKey({...RSA,modulusLength:3072,publicExponent:new Uint8Array([1,0,1])},true,['wrapKey','unwrapKey']);
+ const priv=await crypto.subtle.exportKey('jwk',kp.privateKey),pub=await crypto.subtle.exportKey('jwk',kp.publicKey);
+ localStorage.setItem(PRIV_KEY,JSON.stringify(priv));
+ return{priv,pub};
+}
+function keyBox(){const has=!!localStorage.getItem(PRIV_KEY);return has?`<b>Chave da Anna: configurada neste aparelho.</b> Respostas lacradas (LUMI2) abrem aqui. Guarde o arquivo de backup da chave privada em lugar seguro. <div class="row" style="margin-top:8px"><button class="ghost" data-act="keyPub">Baixar chave pública de novo</button><button class="ghost" data-act="keyBak">Baixar backup da chave privada</button></div>`:`<b>Chave da Anna (fazer uma vez).</b> Para receber respostas lacradas, gere a chave aqui no aparelho da Anna. A chave privada fica só neste navegador e num arquivo de backup; a chave pública (chave-anna.json) vai para a pasta do quiz no site. Em outro aparelho, carregue o backup.<div class="row" style="margin-top:8px"><button class="btn" data-act="keyGen">Gerar chave</button><label class="ghost" style="cursor:pointer">Carregar backup<input type="file" id="keyFile" accept=".json,application/json" hidden></label></div>`}
+
 /* ---------- encerramento ---------- */
 function end(){
  return`<section style="display:grid;gap:22px"><div class="endBand"><div><h2 style="color:#fff">Para terminar a viagem</h2>
  <p class="endQ">Se você pudesse enxergar a si mesma pelos olhos de alguém que gosta muito de você, quais características suas conseguiria perceber?</p>
  <label class="sr" for="rf">Sua resposta</label><textarea id="rf" data-bind="refl" placeholder="Pode escrever aqui, ou só pensar e conversar.">${esc(S.refl)}</textarea></div>
  <div><svg viewBox="0 0 200 200" width="100%" style="max-width:260px;display:block;margin:auto" aria-hidden="true"><circle cx="100" cy="100" r="90" fill="#FFF4C2" opacity=".25"/><path d="M100 30l20 42 46 5-35 31 10 46-41-24-41 24 10-46-35-31 46-5z" fill="#FFC93C" stroke="#B7791F" stroke-width="5" stroke-linejoin="round"/><circle cx="86" cy="100" r="6" fill="#3B2B10"/><circle cx="114" cy="100" r="6" fill="#3B2B10"/><path d="M88 118q12 10 24 0" stroke="#3B2B10" stroke-width="5" fill="none" stroke-linecap="round"/></svg></div></div>
- <div class="card send"><h2>Enviar para a Anna</h2><p>Quando terminar, envie suas respostas para a Anna. Copie e cole no WhatsApp (ou e-mail), ou baixe o arquivo e envie. Ela vai ler com carinho e conversar com você na próxima sessão.</p>
+${annaPub?` <div class="card send"><h2>Enviar para a Anna</h2><p>Suas respostas vão <b>lacradas</b>: no WhatsApp aparece só um código embaralhado, e só a Anna consegue abrir. Ninguém que veja a conversa consegue ler o que você escreveu.</p>
+ <div class="row"><a class="btn" id="waLink" href="#" target="_blank" rel="noopener" aria-disabled="true">Enviar lacrado pelo WhatsApp</a><button class="ghost" data-act="sendSealCopy">Copiar código lacrado</button><button class="ghost" data-act="sendSealTxt">Baixar arquivo lacrado</button></div>
+ `:` <div class="card send"><h2>Enviar para a Anna</h2><p>Quando terminar, envie suas respostas para a Anna. Copie e cole no WhatsApp (ou e-mail), ou baixe o arquivo e envie. Ela vai ler com carinho e conversar com você na próxima sessão.</p>
  <div class="row"><button class="btn" data-act="sendCopy">Copiar minhas respostas</button><button class="ghost" data-act="sendTxt">Baixar arquivo (.txt)</button></div>
- <p class="status" id="sendSt"></p><textarea id="sendBox" readonly hidden aria-label="Suas respostas para copiar"></textarea>
+ `}<p class="status" id="sendSt"></p><textarea id="sendBox" readonly hidden aria-label="Suas respostas para copiar"></textarea>
  <div class="row"><button class="ghost" data-act="home">Voltar ao mapa</button><span class="sp"></span><button class="ghost" data-act="reset">Apagar minhas respostas deste aparelho</button><button class="btn psyOnly" data-act="psy">Abrir área do psicólogo</button></div></div></section>`;
 }
 
@@ -808,7 +849,7 @@ function reportText(){
  L.push('== Reflexão final ==',S.refl||'-');
  return L.join('\n');
 }
-function openPsy(){$('#rep').innerHTML=report();$('#repStatus').textContent='';$('#drawer').classList.add('open');document.body.style.overflow='hidden';$('#drawer .panel').focus?.()}
+function openPsy(){$('#keyBox').innerHTML=keyBox();$('#keySt').textContent='';$('#rep').innerHTML=report();$('#repStatus').textContent='';$('#drawer').classList.add('open');document.body.style.overflow='hidden';$('#drawer .panel').focus?.()}
 function closePsy(){$('#drawer').classList.remove('open');document.body.style.overflow='';resetArm=false;$('#resetBtn').textContent='Recomeçar sessão'}
 
 /* ---------- eventos ---------- */
@@ -836,9 +877,12 @@ document.addEventListener('click',async e=>{
  if(act==='psyClose')return closePsy();
  if(act==='copy'){const t=reportText();try{await navigator.clipboard.writeText(t);$('#repStatus').textContent='Resumo copiado.'}catch(err){$('#repStatus').textContent='Não foi possível copiar automaticamente. Use o botão de baixar ou selecione o texto.'}return}
  if(act==='sendCopy'){const t=patientText(),st=$('#sendSt');try{await navigator.clipboard.writeText(t);st.textContent='Copiado! Agora é só colar na conversa com a Anna.'}catch(err){const bx=$('#sendBox');bx.hidden=false;bx.value=t;bx.focus();bx.select();st.textContent='Selecione o texto abaixo e copie.'}return}
+ if(act==='sendSealCopy'||act==='sendSealTxt'){const st=$('#sendSt');try{if(!sealed)await updateSeal();if(!sealed)throw 0;if(act==='sendSealTxt'){await saveFile('respostas-lacradas-lumi.txt',sealMsg(sealed));st.textContent='Arquivo baixado. Envie para a Anna.'}else{try{await navigator.clipboard.writeText(sealMsg(sealed));st.textContent='Copiado! Agora é só colar na conversa com a Anna.'}catch(e){const bx=$('#sendBox');bx.hidden=false;bx.value=sealMsg(sealed);bx.select();st.textContent='Selecione o texto abaixo e copie.'}}}catch(e){st.textContent='Não consegui lacrar aqui. Tente de novo.'}return}
+ if(act==='keyGen'){const st=$('#keySt');st.textContent='Gerando a chave…';try{const {priv,pub}=await makeKeys();await saveFile('chave-privada-anna-NAO-COMPARTILHE.json',JSON.stringify(priv));await saveFile('chave-anna.json',JSON.stringify(pub));$('#keyBox').innerHTML=keyBox();$('#keySt').textContent='Pronto. Envie o arquivo chave-anna.json para colocar no site. O outro arquivo é o backup: guarde e não envie para ninguém.'}catch(e){st.textContent='Não foi possível gerar a chave neste navegador.'}return}
+ if(act==='keyPub'||act==='keyBak'){try{const priv=JSON.parse(localStorage.getItem(PRIV_KEY));if(act==='keyBak')await saveFile('chave-privada-anna-NAO-COMPARTILHE.json',JSON.stringify(priv));else{const {kty,n,e}=priv;await saveFile('chave-anna.json',JSON.stringify({kty,n,e,alg:'RSA-OAEP-256',ext:true,key_ops:['wrapKey']}))}}catch(e){$('#keySt').textContent='Não foi possível baixar.'}return}
  if(act==='sendTxt'){try{await saveFile('minhas-respostas-lumi.txt',patientText());$('#sendSt').textContent='Arquivo baixado. Envie para a Anna.'}catch(err){$('#sendSt').textContent='Não foi possível baixar aqui. Use o botão de copiar.'}return}
  if(act==='sendPng'){const st=$('#sendSt');try{if(!pngBlob){st.textContent='Desenhando…';await makePng()}await saveFile((S.name||'minha-personagem').replace(/[^\p{L}\p{N} _-]/gu,'').trim().replace(/\s+/g,'-')+'.png',pngBlob);st.textContent='Imagem baixada.'}catch(err){st.textContent='Não foi possível baixar aqui. Volte para a personagem e toque e segure na imagem.'}return}
- if(act==='import'){const m=($('#impTxt').value||'').match(/LUMI1:([A-Za-z0-9+\/=]+)/);try{const o=JSON.parse(b64d(m[1]));const f=fresh();S={...f,...o,char:{...f.char,...o.char},psy:S.psy};persist();$('#rep').innerHTML=report();$('#repStatus').textContent='Respostas importadas.';render()}catch(err){$('#repStatus').textContent='Não encontrei o código LUMI1 completo no texto colado.'}return}
+ if(act==='import'){const t2=($('#impTxt').value||'').match(/LUMI2:([A-Za-z0-9_-]+)/);if(t2){const st=$('#repStatus');try{const pk=await privKey();if(!pk){st.textContent='Este aparelho ainda não tem a chave da Anna. Gere ou carregue o backup acima.';return}const o=await unseal(t2[1],pk);const f=fresh();S={...f,...o,char:f.char,psy:S.psy};persist();$('#rep').innerHTML=report();st.textContent='Respostas lacradas abertas.';render()}catch(e){st.textContent='Não consegui abrir. O código está completo e a chave é a da Anna?'}return}const m=($('#impTxt').value||'').match(/LUMI1:([A-Za-z0-9+\/=]+)/);try{const o=JSON.parse(b64d(m[1]));const f=fresh();S={...f,...o,char:{...f.char,...o.char},psy:S.psy};persist();$('#rep').innerHTML=report();$('#repStatus').textContent='Respostas importadas.';render()}catch(err){$('#repStatus').textContent='Não encontrei o código LUMI1 completo no texto colado.'}return}
  if(act==='txt'){try{await saveFile('resumo-sessao-lumi.txt',reportText());$('#repStatus').textContent='Arquivo salvo.'}catch(err){$('#repStatus').textContent=err&&err.code==='declined'?'Download cancelado.':'Não foi possível baixar aqui.'}return}
  if(act==='reset'){if(!resetArm){resetArm=true;b.textContent='Tocar de novo para apagar tudo';return}S=fresh();tab=0;persist();closePsy();return go({s:'home'})}
 });
@@ -848,7 +892,7 @@ document.addEventListener('keydown',e=>{
 });
 let pt;
 document.addEventListener('input',e=>{
- const t=e.target,bd=t.dataset.bind;if(!bd)return;clearTimeout(pt);pt=setTimeout(persist,400);
+ const t=e.target,bd=t.dataset.bind;if(!bd)return;clearTimeout(pt);pt=setTimeout(()=>{persist();updateSeal()},400);
  if(bd==='open'){const id=ISL[cur.i].id;(S.open[id]??=[])[+t.dataset.k]=t.value}
  else if(bd==='psy')S.psy[t.dataset.k]=t.value;
  else if(bd==='dev'){S.char.dev=t.value.trim();$('#pv').innerHTML=portrait(S.char);document.querySelectorAll('[data-key=dev]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===S.char.dev))}
@@ -857,6 +901,9 @@ document.addEventListener('input',e=>{
  else if(bd==='refl')S.refl=t.value;
 });
 addEventListener('hashchange',()=>{setMode();render()});
+loadPub();
+document.addEventListener('click',e=>{const a=e.target.closest('#waLink');if(a&&a.getAttribute('aria-disabled')==='true'){e.preventDefault();$('#sendSt').textContent='Preparando o envio lacrado… toque de novo em um instante.'}},true);
+document.addEventListener('change',async e=>{if(e.target.id!=='keyFile')return;const st=$('#keySt');try{const j=JSON.parse(await e.target.files[0].text());if(!j.d)throw 0;await crypto.subtle.importKey('jwk',j,RSA,false,['unwrapKey']);localStorage.setItem(PRIV_KEY,JSON.stringify(j));$('#keyBox').innerHTML=keyBox();st.textContent='Chave carregada neste aparelho.'}catch(err){st.textContent='Esse arquivo não é a chave privada da Anna.'}});
 Promise.all([...Object.values(GIMG)].map(u=>new Promise(r=>{const im=new Image();im.onload=()=>{imgOk[u]=1;r()};im.onerror=()=>r();im.src=u}))).then(()=>{if(Object.keys(imgOk).length){if(gal()&&tab>3)tab=0;render()}});
 render();
 }
